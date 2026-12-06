@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>Conformal Cyclic Cosmology: Physical vs. Penrose Diagram (v14)</title>
+  <title>Conformal Cyclic Cosmology: Physical vs. Penrose Diagram (v15)</title>
   <style>
     body { margin: 0; overflow: hidden; background: #07090d; color: #e6edf3; font-family: system-ui, -apple-system, sans-serif; }
     #ui {
@@ -39,12 +39,40 @@
     }
     #tag-top { top: 12px; color: #ff7b72; border-color: rgba(255,123,114,0.4); }
     #tag-bottom { bottom: 12px; color: #3fb950; border-color: rgba(63,185,80,0.4); }
+
+    #formulas {
+      display: none; position: fixed; inset: 0; z-index: 20;
+      background: rgba(7, 9, 13, 0.82); backdrop-filter: blur(3px);
+      align-items: center; justify-content: center;
+    }
+    #formulas.open { display: flex; }
+    #formulas .sheet {
+      background: #0d1117; border: 1px solid #30363d; border-radius: 12px;
+      width: min(880px, 92vw); max-height: 86vh; overflow-y: auto;
+      padding: 20px 26px 24px; box-shadow: 0 12px 40px rgba(0,0,0,0.7);
+    }
+    #formulas .sheet-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    #formulas h1 { margin: 0; font-size: 18px; color: #58a6ff; }
+    #formulas h3 { margin: 18px 0 6px; font-size: 13px; color: #f2cc60; text-transform: uppercase; letter-spacing: 0.05em; }
+    #formulas .close { flex: none; width: 32px; padding: 4px 0; font-size: 16px; }
+    #formulas p { font-size: 12.5px; color: #8b949e; margin: 4px 0; line-height: 1.5; }
+    #formulas .eq {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px; color: #e6edf3; background: #161b22; border-left: 3px solid #1f6feb;
+      border-radius: 4px; padding: 6px 12px; margin: 5px 0; white-space: pre-wrap; overflow-x: auto;
+    }
+    #formulas .eq.red { border-left-color: #ff7b72; }
+    #formulas .eq.green { border-left-color: #3fb950; }
+    #formulas table { border-collapse: collapse; width: 100%; font-size: 12px; margin-top: 4px; }
+    #formulas td, #formulas th { border-bottom: 1px solid #21262d; padding: 4px 8px; text-align: left; color: #c9d1d9; }
+    #formulas th { color: #8b949e; font-weight: 600; }
+    #formulas td:first-child { font-family: ui-monospace, Menlo, monospace; color: #79c0ff; white-space: nowrap; }
   </style>
 </head>
 <body>
 
 <div id="ui">
-  <h2>CCC Spacetime Morph (v14)</h2>
+  <h2>CCC Spacetime Morph (v15)</h2>
   <p>Symmetric 1+1D Penrose triangle (Λ = 0) &amp; rectangle (Λ &gt; 0) with exact 45° light rays, Hawking points, and scroll zoom.</p>
 
   <div class="control">
@@ -67,6 +95,7 @@
   <div class="control buttons">
     <button id="btn-animate">&#9654; Auto-Animate</button>
     <button id="btn-reset">Reset View</button>
+    <button id="btn-formulas">ƒ Formulas</button>
   </div>
 
   <div class="control" style="border-top:1px solid #30363d; padding-top:8px;">
@@ -97,6 +126,62 @@
 <div id="tag-top" class="panel-tag">Top: Λ = 0 (Matter Only &rarr; Symmetric 45° Null Triangle)</div>
 <div id="tag-bottom" class="panel-tag">Bottom: Λ &gt; 0 (Dark Energy &rarr; Flat Spacelike Rectangle)</div>
 
+
+<div id="formulas" role="dialog" aria-modal="true" aria-label="Formulas">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h1>Formulas used in this diagram</h1>
+      <button class="close" id="btn-formulas-close" title="Close (Esc)">&times;</button>
+    </div>
+    <p>Spatial coordinate &chi; is comoving (1 unit = 10 Gly). <code>t</code> is cosmic time in Gyr, &eta; is conformal time, <code>s &isin; [0, 1]</code> is the normalized time parameter along each worldline.</p>
+
+    <h3>Constants</h3>
+    <table>
+      <tr><th>Symbol</th><th>Value</th><th>Meaning</th></tr>
+      <tr><td>T&#8320;</td><td>13.8 Gyr</td><td>Present age of the universe</td></tr>
+      <tr><td>T_MAX_PHYS</td><td>40 Gyr</td><td>End of the physical time axis</td></tr>
+      <tr><td>H_DS</td><td>0.078 Gyr&#8315;&sup1;</td><td>de Sitter Hubble rate (Λ &gt; 0)</td></tr>
+      <tr><td>CHI_MAX</td><td>16</td><td>Comoving half-range (&plusmn;160 Gly)</td></tr>
+      <tr><td>ETA_MAX_DS</td><td>13</td><td>Conformal-time extent for Λ &gt; 0 (in &chi; units)</td></tr>
+      <tr><td>CONF_H</td><td>3.85</td><td>Height of the conformal diagram</td></tr>
+      <tr><td>K_MATTER</td><td>0.14</td><td>Compactification stiffness for Λ = 0</td></tr>
+      <tr><td>GLY_PER_CHI</td><td>10</td><td>Gly per comoving unit</td></tr>
+    </table>
+
+    <h3>Λ = 0 &mdash; matter only (Einstein&ndash;de Sitter)</h3>
+    <div class="eq">a(t) = (t / T&#8320;)^(2/3)</div>
+    <div class="eq">&eta;(t) = 3 &middot; T&#8320;^(2/3) &middot; t^(1/3)        (Gly, so &eta; / 10 in &chi; units)</div>
+    <div class="eq">physical:  X = &chi; &middot; a(t) &middot; 0.23,     Y = (t / T_MAX_PHYS) &middot; CONF_H</div>
+    <p>Penrose compactification with null coordinates:</p>
+    <div class="eq">A = atan( K &middot; (&eta; + &chi;) ),     B = atan( K &middot; (&eta; &minus; &chi;) )
+X_conf = (A &minus; B) / 2 &middot; CONF_H / (&pi;/2)
+Y_conf = (A + B) / 2 &middot; CONF_H / (&pi;/2)</div>
+    <p>Result: a symmetric triangle with base from (&minus;CONF_H, 0) to (+CONF_H, 0) and apex i&#8314; at (0, CONF_H). Null infinity &#8464;&#8314; is the two 45&deg; edges.</p>
+    <div class="eq">&eta;(s) = tan( s &middot; &pi; &middot; 0.4992 ) / K       (sweeps &eta; from 0 to &infin; as s &rarr; 1)</div>
+
+    <h3>Λ &gt; 0 &mdash; de Sitter (dark energy)</h3>
+    <div class="eq">a(t) = exp( H_DS &middot; (t &minus; T&#8320;) )</div>
+    <div class="eq">physical:  X = &chi; &middot; a(t) &middot; 0.23,     Y = (t / T_MAX_PHYS) &middot; CONF_H</div>
+    <div class="eq">conformal:  X = (&chi; / CHI_MAX) &middot; W,     Y = s &middot; CONF_H
+W = CONF_H &middot; CHI_MAX / ETA_MAX_DS &approx; 4.74</div>
+    <p>Conformal time is finite, so &#8464;&#8314; is a flat <em>spacelike</em> roof at Y = CONF_H. The width W is chosen so that dX/dY = 1 along a light ray.</p>
+
+    <h3>Light rays</h3>
+    <div class="eq">Λ = 0:   &chi;(&eta;) = &chi;&#8320; &plusmn; &eta;       &rArr;   straight 45&deg; line in (X, Y)</div>
+    <div class="eq">Λ &gt; 0:   &chi;(s) = &chi;&#8320; &plusmn; s &middot; ETA_MAX_DS     (ends where |&chi;| = CHI_MAX)</div>
+    <p>For Λ = 0, with &chi; = &chi;&#8320; + &eta;, the retarded coordinate B = atan(K(&eta; &minus; &chi;)) = atan(&minus;K&chi;&#8320;) is constant, so Y &minus; X (&prop; B) is constant: an exact 45&deg; line.</p>
+
+    <h3>Morph (conformal squash)</h3>
+    <div class="eq red">P(m) = (1 &minus; m) &middot; P_physical + m &middot; P_conformal,     m &isin; [0, 1]</div>
+    <p>Every vertex is linearly interpolated between its physical and conformal position by the slider value m.</p>
+
+    <h3>Next-aeon glue test</h3>
+    <div class="eq green">Λ &gt; 0:  spacelike &#8464;&#8314;  matches the next Big Bang floor (flat, same width)   &rarr; green
+Λ = 0:  null &#8464;&#8314; (a point at i&#8314;) cannot match a spacelike Big Bang          &rarr; red</div>
+    <p>In CCC the conformal boundary of one aeon is identified with the Big Bang of the next, so only a spacelike &#8464;&#8314; glues smoothly. This is the motivation for the green/red lines above each panel.</p>
+  </div>
+</div>
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 
 <script>
@@ -116,7 +201,7 @@
   let isDragging = false;
   let prevMouse = { x: 0, y: 0 };
   window.addEventListener('mousedown', (e) => {
-    if (e.target.closest('#ui')) return;
+    if (e.target.closest('#ui') || e.target.closest('#formulas')) return;
     isDragging = true;
     prevMouse = { x: e.clientX, y: e.clientY };
   });
@@ -129,7 +214,7 @@
   });
 
   window.addEventListener('wheel', (e) => {
-    if (e.target.closest('#ui')) return;
+    if (e.target.closest('#ui') || e.target.closest('#formulas')) return;
     e.preventDefault();
     camera.position.z = THREE.MathUtils.clamp(camera.position.z + e.deltaY * 0.015, 7, 45);
   }, { passive: false });
@@ -598,6 +683,14 @@
   chkPhotons.onchange = (e) => { showPhotons = e.target.checked; rebuildScene(); };
   chkProtractor.onchange = (e) => { showProtractor = e.target.checked; rebuildScene(); };
   chkSymbols.onchange = (e) => { showSymbols = e.target.checked; rebuildScene(); };
+
+  const formulasEl = document.getElementById('formulas');
+  const openFormulas = () => formulasEl.classList.add('open');
+  const closeFormulas = () => formulasEl.classList.remove('open');
+  document.getElementById('btn-formulas').onclick = openFormulas;
+  document.getElementById('btn-formulas-close').onclick = closeFormulas;
+  formulasEl.addEventListener('mousedown', (e) => { if (e.target === formulasEl) closeFormulas(); });
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeFormulas(); });
 
   function updateLabel() {
     const pct = Math.round(morphFactor * 100);
