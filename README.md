@@ -1,11 +1,11 @@
-# CCC Spacetime Morph (v15)
+# CCC Spacetime Morph (v17)
 
 An interactive 3D/2D visualization of Penrose's **Conformal Cyclic Cosmology (CCC)**. It morphs between a *physical* spacetime diagram and its *conformal (Penrose) compactification*, side by side for two universes:
 
 - **Λ = 0** (matter only) compactifies into a symmetric 45° **null triangle**, with future infinity ℐ⁺ as two null edges meeting at i⁺.
 - **Λ > 0** (dark energy, de Sitter) compactifies into a flat **spacelike rectangle**, with ℐ⁺ as a spacelike roof.
 
-The page is a single self-contained HTML file built on [three.js r128](https://threejs.org/) (loaded from cdnjs). No build step is needed.
+The page is a single self-contained HTML file built on [three.js r128](https://threejs.org/) (loaded from cdnjs). No build step is needed. Equations on the Formulas page are typeset with [KaTeX](https://katex.org/).
 
 ## Running
 
@@ -63,6 +63,12 @@ Open `ccc-spacetime-morph-v15.html` in a modern browser. It needs internet acces
 Every point is a linear interpolation (`lerp`) between its physical position and its conformal position, weighted by the squash slider.
 
 ## Changelog
+
+**v17**
+- The Formulas page now renders equations in textbook notation using KaTeX (loaded from cdnjs).
+
+**v16**
+- Λ = 0 light rays are no longer clamped to the comoving grid range, so they cannot pile up on the edge worldline.
 
 **v15**
 - Added an **ƒ Formulas** button that opens an overlay with all constants and equations used (Esc, × or a click outside closes it).

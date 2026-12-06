@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>Conformal Cyclic Cosmology: Physical vs. Penrose Diagram (v15)</title>
+  <title>Conformal Cyclic Cosmology: Physical vs. Penrose Diagram (v17)</title>
   <style>
     body { margin: 0; overflow: hidden; background: #07090d; color: #e6edf3; font-family: system-ui, -apple-system, sans-serif; }
     #ui {
@@ -56,23 +56,25 @@
     #formulas h3 { margin: 18px 0 6px; font-size: 13px; color: #f2cc60; text-transform: uppercase; letter-spacing: 0.05em; }
     #formulas .close { flex: none; width: 32px; padding: 4px 0; font-size: 16px; }
     #formulas p { font-size: 12.5px; color: #8b949e; margin: 4px 0; line-height: 1.5; }
+    #formulas .katex { font-size: 1.12em; color: #e6edf3; }
+    #formulas .katex-display { margin: 0.4em 0; }
     #formulas .eq {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 13px; color: #e6edf3; background: #161b22; border-left: 3px solid #1f6feb;
-      border-radius: 4px; padding: 6px 12px; margin: 5px 0; white-space: pre-wrap; overflow-x: auto;
+      background: #161b22; border-left: 3px solid #1f6feb;
+      border-radius: 4px; padding: 6px 12px; margin: 5px 0; overflow-x: auto;
     }
     #formulas .eq.red { border-left-color: #ff7b72; }
     #formulas .eq.green { border-left-color: #3fb950; }
     #formulas table { border-collapse: collapse; width: 100%; font-size: 12px; margin-top: 4px; }
     #formulas td, #formulas th { border-bottom: 1px solid #21262d; padding: 4px 8px; text-align: left; color: #c9d1d9; }
     #formulas th { color: #8b949e; font-weight: 600; }
-    #formulas td:first-child { font-family: ui-monospace, Menlo, monospace; color: #79c0ff; white-space: nowrap; }
+    #formulas td:first-child { white-space: nowrap; }
   </style>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
 </head>
 <body>
 
 <div id="ui">
-  <h2>CCC Spacetime Morph (v15)</h2>
+  <h2>CCC Spacetime Morph (v17)</h2>
   <p>Symmetric 1+1D Penrose triangle (Λ = 0) &amp; rectangle (Λ &gt; 0) with exact 45° light rays, Hawking points, and scroll zoom.</p>
 
   <div class="control">
@@ -133,55 +135,55 @@
       <h1>Formulas used in this diagram</h1>
       <button class="close" id="btn-formulas-close" title="Close (Esc)">&times;</button>
     </div>
-    <p>Spatial coordinate &chi; is comoving (1 unit = 10 Gly). <code>t</code> is cosmic time in Gyr, &eta; is conformal time, <code>s &isin; [0, 1]</code> is the normalized time parameter along each worldline.</p>
+    <p>The coordinate $\chi$ is comoving (1 unit $=10$ Gly). $t$ is cosmic time in Gyr, $\eta$ is conformal time, and $s\in[0,1]$ is the normalized time parameter along each worldline.</p>
 
     <h3>Constants</h3>
     <table>
       <tr><th>Symbol</th><th>Value</th><th>Meaning</th></tr>
-      <tr><td>T&#8320;</td><td>13.8 Gyr</td><td>Present age of the universe</td></tr>
-      <tr><td>T_MAX_PHYS</td><td>40 Gyr</td><td>End of the physical time axis</td></tr>
-      <tr><td>H_DS</td><td>0.078 Gyr&#8315;&sup1;</td><td>de Sitter Hubble rate (Λ &gt; 0)</td></tr>
-      <tr><td>CHI_MAX</td><td>16</td><td>Comoving half-range (&plusmn;160 Gly)</td></tr>
-      <tr><td>ETA_MAX_DS</td><td>13</td><td>Conformal-time extent for Λ &gt; 0 (in &chi; units)</td></tr>
-      <tr><td>CONF_H</td><td>3.85</td><td>Height of the conformal diagram</td></tr>
-      <tr><td>K_MATTER</td><td>0.14</td><td>Compactification stiffness for Λ = 0</td></tr>
-      <tr><td>GLY_PER_CHI</td><td>10</td><td>Gly per comoving unit</td></tr>
+      <tr><td>$T_0$</td><td>$13.8\ \text{Gyr}$</td><td>Present age of the universe</td></tr>
+      <tr><td>$T_{\max}$</td><td>$40\ \text{Gyr}$</td><td>End of the physical time axis</td></tr>
+      <tr><td>$H_\Lambda$</td><td>$0.078\ \text{Gyr}^{-1}$</td><td>de Sitter Hubble rate ($\Lambda>0$)</td></tr>
+      <tr><td>$\chi_{\max}$</td><td>$16$</td><td>Comoving half-range ($\pm160$ Gly)</td></tr>
+      <tr><td>$\eta_{\max}^{\Lambda}$</td><td>$13$</td><td>Conformal-time extent for $\Lambda>0$ (in $\chi$ units)</td></tr>
+      <tr><td>$H$</td><td>$3.85$</td><td>Height of the conformal diagram</td></tr>
+      <tr><td>$K$</td><td>$0.14$</td><td>Compactification stiffness for $\Lambda=0$</td></tr>
     </table>
 
-    <h3>Λ = 0 &mdash; matter only (Einstein&ndash;de Sitter)</h3>
-    <div class="eq">a(t) = (t / T&#8320;)^(2/3)</div>
-    <div class="eq">&eta;(t) = 3 &middot; T&#8320;^(2/3) &middot; t^(1/3)        (Gly, so &eta; / 10 in &chi; units)</div>
-    <div class="eq">physical:  X = &chi; &middot; a(t) &middot; 0.23,     Y = (t / T_MAX_PHYS) &middot; CONF_H</div>
+    <h3>$\Lambda=0$ &mdash; matter only (Einstein&ndash;de Sitter)</h3>
+    <div class="eq">$$a(t)=\left(\frac{t}{T_0}\right)^{2/3}\qquad\qquad \eta(t)=\int_0^t\frac{dt'}{a(t')}=3\,T_0^{2/3}\,t^{1/3}$$</div>
+    <p>Physical diagram (with $c_s$ a fixed display scale):</p>
+    <div class="eq">$$X=c_s\,\chi\,a(t),\qquad Y=\frac{t}{T_{\max}}\,H$$</div>
     <p>Penrose compactification with null coordinates:</p>
-    <div class="eq">A = atan( K &middot; (&eta; + &chi;) ),     B = atan( K &middot; (&eta; &minus; &chi;) )
-X_conf = (A &minus; B) / 2 &middot; CONF_H / (&pi;/2)
-Y_conf = (A + B) / 2 &middot; CONF_H / (&pi;/2)</div>
-    <p>Result: a symmetric triangle with base from (&minus;CONF_H, 0) to (+CONF_H, 0) and apex i&#8314; at (0, CONF_H). Null infinity &#8464;&#8314; is the two 45&deg; edges.</p>
-    <div class="eq">&eta;(s) = tan( s &middot; &pi; &middot; 0.4992 ) / K       (sweeps &eta; from 0 to &infin; as s &rarr; 1)</div>
+    <div class="eq">$$A=\arctan\!\big[K(\eta+\chi)\big],\qquad B=\arctan\!\big[K(\eta-\chi)\big]$$
+    $$X=\frac{A-B}{2}\cdot\frac{H}{\pi/2},\qquad Y=\frac{A+B}{2}\cdot\frac{H}{\pi/2}$$</div>
+    <p>The image is the triangle $|X|+Y\le H$, with base on $Y=0$, apex $i^{+}$ at $(0,H)$, and $\mathscr{I}^{+}$ the two null edges. Constant-time slices are swept with</p>
+    <div class="eq">$$\eta(s)=\frac{\tan(0.4992\,\pi s)}{K}\;\longrightarrow\;\infty\quad(s\to1)$$</div>
 
-    <h3>Λ &gt; 0 &mdash; de Sitter (dark energy)</h3>
-    <div class="eq">a(t) = exp( H_DS &middot; (t &minus; T&#8320;) )</div>
-    <div class="eq">physical:  X = &chi; &middot; a(t) &middot; 0.23,     Y = (t / T_MAX_PHYS) &middot; CONF_H</div>
-    <div class="eq">conformal:  X = (&chi; / CHI_MAX) &middot; W,     Y = s &middot; CONF_H
-W = CONF_H &middot; CHI_MAX / ETA_MAX_DS &approx; 4.74</div>
-    <p>Conformal time is finite, so &#8464;&#8314; is a flat <em>spacelike</em> roof at Y = CONF_H. The width W is chosen so that dX/dY = 1 along a light ray.</p>
+    <h3>$\Lambda>0$ &mdash; de Sitter (dark energy)</h3>
+    <div class="eq">$$a(t)=e^{H_\Lambda (t-T_0)}$$</div>
+    <div class="eq">$$X=\frac{\chi}{\chi_{\max}}\,W,\qquad Y=s\,H,\qquad W=H\,\frac{\chi_{\max}}{\eta^{\Lambda}_{\max}}\approx 4.74$$</div>
+    <p>Conformal time is finite, so $\mathscr{I}^{+}$ is a flat <em>spacelike</em> roof at $Y=H$. The width $W$ is chosen so that $dX/dY=1$ along a light ray.</p>
 
     <h3>Light rays</h3>
-    <div class="eq">Λ = 0:   &chi;(&eta;) = &chi;&#8320; &plusmn; &eta;       &rArr;   straight 45&deg; line in (X, Y)</div>
-    <div class="eq">Λ &gt; 0:   &chi;(s) = &chi;&#8320; &plusmn; s &middot; ETA_MAX_DS     (ends where |&chi;| = CHI_MAX)</div>
-    <p>For Λ = 0, with &chi; = &chi;&#8320; + &eta;, the retarded coordinate B = atan(K(&eta; &minus; &chi;)) = atan(&minus;K&chi;&#8320;) is constant, so Y &minus; X (&prop; B) is constant: an exact 45&deg; line.</p>
+    <div class="eq">$$\Lambda=0:\qquad \chi(\eta)=\chi_0\pm\eta$$
+    $$\Lambda>0:\qquad \chi(s)=\chi_0\pm s\,\eta^{\Lambda}_{\max}\quad(\text{ends at }|\chi|=\chi_{\max})$$</div>
+    <p>For $\Lambda=0$ and $\chi=\chi_0+\eta$, the retarded coordinate is constant,</p>
+    <div class="eq">$$B=\arctan\!\big[K(\eta-\chi)\big]=\arctan(-K\chi_0)=\text{const},$$
+    $$\text{so}\qquad Y-X=\frac{H}{\pi/2}\,B=\text{const}\quad\Rightarrow\quad\text{an exact }45^\circ\text{ line.}$$</div>
 
     <h3>Morph (conformal squash)</h3>
-    <div class="eq red">P(m) = (1 &minus; m) &middot; P_physical + m &middot; P_conformal,     m &isin; [0, 1]</div>
-    <p>Every vertex is linearly interpolated between its physical and conformal position by the slider value m.</p>
+    <div class="eq red">$$\mathbf{P}(m)=(1-m)\,\mathbf{P}_{\text{phys}}+m\,\mathbf{P}_{\text{conf}},\qquad m\in[0,1]$$</div>
+    <p>Every vertex is linearly interpolated between its physical and conformal position by the slider value $m$.</p>
 
     <h3>Next-aeon glue test</h3>
-    <div class="eq green">Λ &gt; 0:  spacelike &#8464;&#8314;  matches the next Big Bang floor (flat, same width)   &rarr; green
-Λ = 0:  null &#8464;&#8314; (a point at i&#8314;) cannot match a spacelike Big Bang          &rarr; red</div>
-    <p>In CCC the conformal boundary of one aeon is identified with the Big Bang of the next, so only a spacelike &#8464;&#8314; glues smoothly. This is the motivation for the green/red lines above each panel.</p>
+    <div class="eq green">$$\Lambda>0:\ \ \mathscr{I}^{+}\text{ spacelike}\ \Longrightarrow\ \text{matches next Big Bang (green)}$$
+    $$\Lambda=0:\ \ \mathscr{I}^{+}\text{ null}\ \Longrightarrow\ \text{clash (red)}$$</div>
+    <p>In CCC the conformal boundary of one aeon is identified with the Big Bang of the next, so only a spacelike $\mathscr{I}^{+}$ glues smoothly.</p>
   </div>
 </div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 
 <script>
@@ -428,7 +430,7 @@ W = CONF_H &middot; CHI_MAX / ETA_MAX_DS &approx; 4.74</div>
             const etaPhys = frac * etaMaxPhys;
             const t = Math.pow(etaPhys / (3.0 * Math.pow(T0, 2/3)), 3.0);
             const a = Math.pow(t / T0, 2/3);
-            const chiPhys = THREE.MathUtils.clamp(chi0 + dir * etaPhys / GLY_PER_CHI, -CHI_MAX, CHI_MAX);
+            const chiPhys = chi0 + dir * etaPhys / GLY_PER_CHI; // unclamped: light may leave the sampled grid
             const physX = chiPhys * a * SPACE_SCALE;
             const physY = (t / T_MAX_PHYS) * CONF_H;
 
@@ -685,7 +687,17 @@ W = CONF_H &middot; CHI_MAX / ETA_MAX_DS &approx; 4.74</div>
   chkSymbols.onchange = (e) => { showSymbols = e.target.checked; rebuildScene(); };
 
   const formulasEl = document.getElementById('formulas');
-  const openFormulas = () => formulasEl.classList.add('open');
+  let mathRendered = false;
+  const openFormulas = () => {
+    formulasEl.classList.add('open');
+    if (!mathRendered && window.renderMathInElement) {
+      renderMathInElement(formulasEl, {
+        delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }],
+        throwOnError: false
+      });
+      mathRendered = true;
+    }
+  };
   const closeFormulas = () => formulasEl.classList.remove('open');
   document.getElementById('btn-formulas').onclick = openFormulas;
   document.getElementById('btn-formulas-close').onclick = closeFormulas;
