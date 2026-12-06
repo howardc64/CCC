@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Conformal Cyclic Cosmology: Physical vs. Penrose Diagram (v14)</title>
+  <style>
+    body { margin: 0; overflow: hidden; background: #07090d; color: #e6edf3; font-family: system-ui, -apple-system, sans-serif; }
+    #ui {
+      position: absolute; top: 14px; left: 14px; z-index: 10;
+      background: rgba(13, 17, 23, 0.92); padding: 14px 16px; border-radius: 10px;
+      border: 1px solid #30363d; width: 325px; box-shadow: 0 8px 24px rgba(0,0,0,0.65);
+    }
+    h2 { margin: 0 0 6px 0; font-size: 15px; color: #58a6ff; }
+    p { font-size: 11.5px; color: #8b949e; line-height: 1.4; margin: 0 0 10px 0; }
+    .control { margin-bottom: 10px; }
+    label { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; color: #c9d1d9; }
+    input[type="range"] { width: 100%; cursor: pointer; accent-color: #1f6feb; }
+    .buttons { display: flex; gap: 6px; }
+    button {
+      flex: 1; padding: 6px 8px; border: 1px solid #30363d; border-radius: 6px;
+      background: #161b22; color: #c9d1d9; cursor: pointer; font-size: 11.5px; font-weight: 600;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    button:hover { background: #1f242c; }
+    button.active { background: #1f6feb; border-color: #58a6ff; color: #fff; }
+    .checkbox-row {
+      display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: #c9d1d9;
+      margin-bottom: 5px; cursor: pointer; user-select: none;
+    }
+    .checkbox-row input { cursor: pointer; accent-color: #1f6feb; }
+    .legend { margin-top: 8px; font-size: 10.5px; border-top: 1px solid #30363d; padding-top: 8px; color: #8b949e; }
+    .legend div { margin-bottom: 3px; display: flex; align-items: center; }
+    .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; flex-shrink: 0; }
+    .panel-tag {
+      position: absolute; left: 50%; transform: translateX(-50%);
+      background: rgba(13, 17, 23, 0.88); border: 1px solid #30363d;
+      padding: 4px 12px; border-radius: 20px; font-size: 11.5px; font-weight: 600;
+      pointer-events: none; z-index: 5; white-space: nowrap;
+    }
+    #tag-top { top: 12px; color: #ff7b72; border-color: rgba(255,123,114,0.4); }
+    #tag-bottom { bottom: 12px; color: #3fb950; border-color: rgba(63,185,80,0.4); }
+  </style>
+</head>
+<body>
+
+<div id="ui">
+  <h2>CCC Spacetime Morph (v14)</h2>
+  <p>Symmetric 1+1D Penrose triangle (Λ = 0) &amp; rectangle (Λ &gt; 0) with exact 45° light rays, Hawking points, and scroll zoom.</p>
+
+  <div class="control">
+    <label><span>View Layout:</span></label>
+    <div class="buttons">
+      <button id="btn-split" class="active">Top / Bottom</button>
+      <button id="btn-no-lambda">Λ = 0 Only</button>
+      <button id="btn-lambda">Λ &gt; 0 Only</button>
+    </div>
+  </div>
+
+  <div class="control">
+    <label>
+      <span>Conformal Squash (t &rarr; &infin;):</span>
+      <span id="morph-val" style="color:#58a6ff; font-weight:600;">100% (Penrose 45°)</span>
+    </label>
+    <input type="range" id="morph-slider" min="0" max="1" step="0.005" value="1" />
+  </div>
+
+  <div class="control buttons">
+    <button id="btn-animate">&#9654; Auto-Animate</button>
+    <button id="btn-reset">Reset View</button>
+  </div>
+
+  <div class="control" style="border-top:1px solid #30363d; padding-top:8px;">
+    <label class="checkbox-row">
+      <input type="checkbox" id="chk-photons" checked />
+      <span>Animated Traveling Photon Pulses</span>
+    </label>
+    <label class="checkbox-row">
+      <input type="checkbox" id="chk-protractor" checked />
+      <span>45° Angle Protractor Reference Grid</span>
+    </label>
+    <label class="checkbox-row">
+      <input type="checkbox" id="chk-symbols" checked />
+      <span>Hawking Points &amp; Penrose Labels (i&#8304;, i&#8314;, &#8464;&#8314;)</span>
+    </label>
+  </div>
+
+  <div class="legend">
+    <div><span class="dot" style="background:#ff7b72;"></span>Big Bang Floor (t = 0)</div>
+    <div><span class="dot" style="background:#485366;"></span>Comoving Galaxy Grid (±160 Gly at t&#8320;)</div>
+    <div><span class="dot" style="background:#f2cc60;"></span>Light Rays (Dead-straight 45° at 100%)</div>
+    <div><span class="dot" style="background:#79c0ff;"></span>Future Infinity Boundary (Null vs. Spacelike)</div>
+    <div><span class="dot" style="background:#d2a8ff;"></span>Hawking Points (Evaporated Black Holes)</div>
+    <div><span class="dot" style="background:#3fb950;"></span>Next Aeon Glue Test (Green = Match, Red = Clash)</div>
+  </div>
+</div>
+
+<div id="tag-top" class="panel-tag">Top: Λ = 0 (Matter Only &rarr; Symmetric 45° Null Triangle)</div>
+<div id="tag-bottom" class="panel-tag">Bottom: Λ &gt; 0 (Dark Energy &rarr; Flat Spacelike Rectangle)</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+<script>
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 200);
+  const DEFAULT_CAM_Z = 21.5;
+  camera.position.set(0, 0, DEFAULT_CAM_Z);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(window.devicePixelRatio);
+  document.body.appendChild(renderer.domElement);
+
+  const worldGroup = new THREE.Group();
+  scene.add(worldGroup);
+
+  let isDragging = false;
+  let prevMouse = { x: 0, y: 0 };
+  window.addEventListener('mousedown', (e) => {
+    if (e.target.closest('#ui')) return;
+    isDragging = true;
+    prevMouse = { x: e.clientX, y: e.clientY };
+  });
+  window.addEventListener('mouseup', () => { isDragging = false; });
+  window.addEventListener('mousemove', (e) => {
+    if (!isDragging) return;
+    worldGroup.rotation.y += (e.clientX - prevMouse.x) * 0.007;
+    worldGroup.rotation.x += (e.clientY - prevMouse.y) * 0.007;
+    prevMouse = { x: e.clientX, y: e.clientY };
+  });
+
+  window.addEventListener('wheel', (e) => {
+    if (e.target.closest('#ui')) return;
+    e.preventDefault();
+    camera.position.z = THREE.MathUtils.clamp(camera.position.z + e.deltaY * 0.015, 7, 45);
+  }, { passive: false });
+
+  // --- STATE ---
+  let viewMode = 'split';
+  let morphFactor = 1.0;
+  let autoAnimate = false;
+  let animDirection = -1;
+  let showPhotons = true;
+  let showProtractor = true;
+  let showSymbols = true;
+  let photonClock = 0;
+
+  // --- COSMOLOGICAL CONSTANTS ---
+  const T0 = 13.8;
+  const T_MAX_PHYS = 40.0;
+  const SPACE_SCALE = 0.23;
+  const H_DS = 0.078;
+
+  const CHI_MAX = 16.0;
+  const ETA_MAX_DS = 13.0;
+  const CONF_H = 3.85;
+  const K_MATTER = 0.14;
+  const GLY_PER_CHI = 10; // 1 comoving grid unit = 10 Gly (so CHI_MAX = 16 -> ±160 Gly); eta in Gly must be divided by this
+  const CONF_HW_DS = CONF_H * CHI_MAX / ETA_MAX_DS; // rectangle half-width that gives exact 45° rays
+
+  // Symmetric 1+1D Penrose light-cone compactification for Λ = 0:
+  // Maps infinite comoving space (-inf, +inf) and conformal time [0, +inf) into a full symmetric 45° triangle:
+  // Base at Y = 0 spanning [-CONF_H, +CONF_H], top apex at (0, CONF_H).
+  function getMatterPenroseXY(chi, eta) {
+    const scale = CONF_H / (Math.PI * 0.5);
+    const A = Math.atan(K_MATTER * (eta + chi));   // advanced null coordinate
+    const B = Math.atan(K_MATTER * (eta - chi));   // retarded null coordinate
+    const confX = 0.5 * (A - B) * scale;           // R: horizontal (space)
+    const confY = 0.5 * (A + B) * scale;           // T: vertical (time)
+    return { confX, confY };
+  }
+
+  function getPoint(chi, s, lambdaMode, morph) {
+    let physX, physY, confX, confY;
+
+    if (!lambdaMode) {
+      // Λ = 0 (Matter-only EdS): a(t) = (t / T0)^(2/3), eta(t) = 3 * T0^(2/3) * t^(1/3)
+      const etaMaxPhys = 3.0 * Math.pow(T0, 2/3) * Math.pow(T_MAX_PHYS, 1/3);
+      const etaPhys = s * etaMaxPhys;
+      const t = Math.pow(etaPhys / (3.0 * Math.pow(T0, 2/3)), 3.0);
+      const a = Math.pow(t / T0, 2/3);
+
+      physX = chi * a * SPACE_SCALE;
+      physY = (t / T_MAX_PHYS) * CONF_H;
+
+      // In conformal mode, stretch eta from 0 to infinity via tan(s * pi/2)
+      const sClamped = Math.min(s, 0.9999);
+      const etaInf = Math.tan(sClamped * Math.PI * 0.4992) / K_MATTER;
+      const p = getMatterPenroseXY(chi, etaInf);
+      confX = p.confX;
+      confY = p.confY;
+    } else {
+      // Λ > 0 (Dark Energy de Sitter)
+      const t = s * T_MAX_PHYS;
+      const a = Math.exp(H_DS * (t - T0));
+      physX = chi * a * SPACE_SCALE;
+      physY = (t / T_MAX_PHYS) * CONF_H;
+
+      const confHalfW = CONF_HW_DS;
+      confX = (chi / CHI_MAX) * confHalfW;
+      confY = s * CONF_H;
+    }
+
+    return new THREE.Vector3(
+      THREE.MathUtils.lerp(physX, confX, morph),
+      THREE.MathUtils.lerp(physY, confY, morph),
+      0
+    );
+  }
+
+  function makeTextSprite(text, colorHex, fontSize = 28) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 512;
+    canvas.height = 128;
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.font = `bold ${fontSize}px system-ui, -apple-system, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = colorHex;
+    ctx.fillText(text, canvas.width / 2, canvas.height / 2);
+
+    const tex = new THREE.CanvasTexture(canvas);
+    const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+    const sprite = new THREE.Sprite(mat);
+    sprite.scale.set(5.4, 1.35, 1);
+    return sprite;
+  }
+
+  function buildProtractorGrid(centerY, widthSpan, heightSpan) {
+    const group = new THREE.Group();
+    group.position.set(0, centerY, -0.05);
+    const mat = new THREE.LineBasicMaterial({ color: 0x1e2636, transparent: true, opacity: 0.75 });
+    const step = 0.77;
+    const halfW = widthSpan * 0.5;
+    const minY = -0.3;
+    const maxY = heightSpan + 1.5;
+
+    for (let c = -halfW - maxY; c <= halfW + maxY; c += step) {
+      const pts1 = [];
+      const x1a = Math.max(-halfW, minY - c);
+      const x1b = Math.min(halfW, maxY - c);
+      if (x1a < x1b) {
+        pts1.push(new THREE.Vector3(x1a, x1a + c, 0), new THREE.Vector3(x1b, x1b + c, 0));
+        group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts1), mat));
+      }
+
+      const pts2 = [];
+      const x2a = Math.max(-halfW, c - maxY);
+      const x2b = Math.min(halfW, c - minY);
+      if (x2a < x2b) {
+        pts2.push(new THREE.Vector3(x2a, -x2a + c, 0), new THREE.Vector3(x2b, -x2b + c, 0));
+        group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts2), mat));
+      }
+    }
+    return group;
+  }
+
+  let activePhotonTracks = [];
+
+  function buildUniversePanel(lambdaMode, offsetY) {
+    const panel = new THREE.Group();
+    panel.position.set(0, offsetY, 0);
+
+    const chiTicks = [-16, -14, -12, -10, -8, -6, -4, -2, 0, 2, 4, 6, 8, 10, 12, 14, 16];
+    const sSteps = 80;
+    const gridMat = new THREE.LineBasicMaterial({ color: 0x2c3442 });
+
+    // A. COMOVING GALAXY WORLDLINES (chi = constant)
+    chiTicks.forEach((chi) => {
+      const pts = [];
+      for (let j = 0; j <= sSteps; j++) {
+        pts.push(getPoint(chi, j / sSteps, lambdaMode, morphFactor));
+      }
+      panel.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), gridMat));
+    });
+
+    // B. CONSTANT TIME SLICES (s = constant)
+    for (let j = 1; j <= 10; j++) {
+      const s = j / 11;
+      const pts = [];
+      for (let i = 0; i <= 80; i++) {
+        const chi = -CHI_MAX + (2 * CHI_MAX * i) / 80;
+        pts.push(getPoint(chi, s, lambdaMode, morphFactor));
+      }
+      panel.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), gridMat));
+    }
+
+    // C. BIG BANG FLOOR (t = 0, Red)
+    const floorPts = [];
+    for (let i = 0; i <= 60; i++) {
+      const chi = -CHI_MAX + (2 * CHI_MAX * i) / 60;
+      floorPts.push(getPoint(chi, 0, lambdaMode, morphFactor));
+    }
+    panel.add(new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints(floorPts),
+      new THREE.LineBasicMaterial({ color: 0xff7b72 })
+    ));
+
+    // D. FUTURE INFINITY BOUNDARY (Blue — fades in as morphFactor > 0.25)
+    if (morphFactor > 0.25) {
+      const infAlpha = Math.min(1, (morphFactor - 0.25) / 0.55);
+      const roofMat = new THREE.LineBasicMaterial({
+        color: 0x79c0ff, transparent: true, opacity: infAlpha
+      });
+
+      if (!lambdaMode) {
+        // True symmetric 45° Null Infinity boundary: left edge (-CONF_H, 0)->(0, CONF_H) & right edge (CONF_H, 0)->(0, CONF_H)
+        const leftNullPts = [
+          new THREE.Vector3(-CONF_H, 0, 0),
+          new THREE.Vector3(0, CONF_H, 0)
+        ];
+        const rightNullPts = [
+          new THREE.Vector3(CONF_H, 0, 0),
+          new THREE.Vector3(0, CONF_H, 0)
+        ];
+        panel.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(leftNullPts), roofMat));
+        panel.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(rightNullPts), roofMat));
+      } else {
+        const roofPts = [];
+        for (let i = 0; i <= 80; i++) {
+          const chi = -CHI_MAX + (2 * CHI_MAX * i) / 80;
+          roofPts.push(getPoint(chi, 1.0, lambdaMode, morphFactor));
+        }
+        panel.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(roofPts), roofMat));
+      }
+    }
+
+    // E. LIGHT RAYS (Dead-straight 45° in conformal coordinates!)
+    const rayMat = new THREE.LineBasicMaterial({ color: 0xf2cc60 });
+    const rayOrigins = [-8, -4, 0, 4, 8];
+
+    rayOrigins.forEach((chi0) => {
+      [-1, 1].forEach((dir) => {
+        const pts = [];
+
+        if (!lambdaMode) {
+          // For Λ = 0: light ray satisfies chi(eta) = chi0 + dir * eta for eta in [0, infinity)
+          // At morph = 0, limit eta to etaMaxPhys; at morph = 1, sweep eta to infinity via tan()
+          const etaMaxPhys = 3.0 * Math.pow(T0, 2/3) * Math.pow(T_MAX_PHYS, 1/3);
+          const steps = 90;
+          for (let j = 0; j <= steps; j++) {
+            const frac = j / steps;
+            const etaPhys = frac * etaMaxPhys;
+            const t = Math.pow(etaPhys / (3.0 * Math.pow(T0, 2/3)), 3.0);
+            const a = Math.pow(t / T0, 2/3);
+            const chiPhys = THREE.MathUtils.clamp(chi0 + dir * etaPhys / GLY_PER_CHI, -CHI_MAX, CHI_MAX);
+            const physX = chiPhys * a * SPACE_SCALE;
+            const physY = (t / T_MAX_PHYS) * CONF_H;
+
+            // Conformal coordinates: sweep eta from 0 to infinity -> straight 45° segment inside triangle!
+            const etaConf = Math.tan(Math.min(frac, 0.9999) * Math.PI * 0.4995) / K_MATTER;
+            const chiConf = chi0 + dir * etaConf;
+            const pConf = getMatterPenroseXY(chiConf, etaConf);
+
+            pts.push(new THREE.Vector3(
+              THREE.MathUtils.lerp(physX, pConf.confX, morphFactor),
+              THREE.MathUtils.lerp(physY, pConf.confY, morphFactor),
+              0.02
+            ));
+          }
+        } else {
+          // For Λ > 0: chi(s) = chi0 + dir * s * ETA_MAX_DS (exact 45° slope when confHalfW == CONF_H * (CHI_MAX/ETA_MAX_DS))
+          const steps = 80;
+          for (let j = 0; j <= steps; j++) {
+            const s = j / steps;
+            let sj = s;
+            let chi = chi0 + dir * sj * ETA_MAX_DS;
+            const hitEdge = Math.abs(chi) > CHI_MAX;
+            if (hitEdge) {
+              sj = Math.abs((dir * CHI_MAX - chi0) / ETA_MAX_DS);
+              chi = dir * CHI_MAX;
+            }
+            const pt = getPoint(chi, sj, lambdaMode, morphFactor);
+            pt.z = 0.02;
+            pts.push(pt);
+            if (hitEdge) break;
+          }
+        }
+
+        if (pts.length > 1) {
+          panel.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), rayMat));
+          activePhotonTracks.push({
+            pts,
+            offsetY,
+            phase: (Math.abs(chi0) * 0.13 + (dir > 0 ? 0.25 : 0.65)) % 1.0
+          });
+        }
+      });
+    });
+
+    // F. HAWKING POINTS & PENROSE SYMBOLS
+    if (showSymbols && morphFactor > 0.45) {
+      const symAlpha = Math.min(1, (morphFactor - 0.45) / 0.45);
+
+      if (!lambdaMode) {
+        const sLeft = makeTextSprite('i⁰', '#79c0ff', 28);
+        sLeft.position.set(-CONF_H - 0.55, 0, 0.05);
+        sLeft.material.opacity = symAlpha;
+        panel.add(sLeft);
+
+        const sRight = makeTextSprite('i⁰', '#79c0ff', 28);
+        sRight.position.set(CONF_H + 0.55, 0, 0.05);
+        sRight.material.opacity = symAlpha;
+        panel.add(sRight);
+
+        const sTop = makeTextSprite('i⁺', '#79c0ff', 28);
+        sTop.position.set(0, CONF_H + 0.42, 0.05);
+        sTop.material.opacity = symAlpha;
+        panel.add(sTop);
+
+        const sNull = makeTextSprite('ℐ⁺ (Null 45°)', '#79c0ff', 24);
+        sNull.position.set(CONF_H * 0.68 + 0.95, CONF_H * 0.52, 0.05);
+        sNull.material.opacity = symAlpha;
+        panel.add(sNull);
+      } else {
+        const confHalfW = CONF_HW_DS;
+        const sSpace = makeTextSprite('ℐ⁺ (Spacelike)', '#79c0ff', 25);
+        sSpace.position.set(0, CONF_H + 0.35, 0.05);
+        sSpace.material.opacity = symAlpha;
+        panel.add(sSpace);
+
+        const sBL = makeTextSprite('i⁰', '#79c0ff', 26);
+        sBL.position.set(-confHalfW - 0.5, 0, 0.05);
+        sBL.material.opacity = symAlpha;
+        panel.add(sBL);
+
+        const sBR = makeTextSprite('i⁰', '#79c0ff', 26);
+        sBR.position.set(confHalfW + 0.5, 0, 0.05);
+        sBR.material.opacity = symAlpha;
+        panel.add(sBR);
+
+        // Hawking Point rings on the flat crossover boundary
+        [-3.2, -1.1, 1.4, 3.6].forEach((hx) => {
+          const ringGeo = new THREE.RingGeometry(0.14, 0.22, 32);
+          const ringMat = new THREE.MeshBasicMaterial({
+            color: 0xd2a8ff, side: THREE.DoubleSide, transparent: true, opacity: symAlpha
+          });
+          const ring = new THREE.Mesh(ringGeo, ringMat);
+          ring.position.set(hx, CONF_H, 0.04);
+          panel.add(ring);
+        });
+      }
+    }
+
+    // G. NEXT AEON GLUE TEST (Appears near 100% Conformal Squash)
+    if (morphFactor > 0.72) {
+      const alpha = (morphFactor - 0.72) / 0.28;
+      const nextGroup = new THREE.Group();
+      nextGroup.position.set(0, CONF_H + 0.72, 0);
+
+      const nextColor = lambdaMode ? 0x3fb950 : 0xf85149;
+      const span = lambdaMode ? CONF_HW_DS : CONF_H;
+      const nextFloorPts = [new THREE.Vector3(-span, 0, 0), new THREE.Vector3(span, 0, 0)];
+      nextGroup.add(new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints(nextFloorPts),
+        new THREE.LineBasicMaterial({ color: nextColor, transparent: true, opacity: alpha })
+      ));
+
+      [-2.2, 0, 2.2].forEach((x0) => {
+        const p1 = new THREE.Vector3(x0, 0, 0);
+        const p2 = new THREE.Vector3(x0 - 0.55, 0.55, 0);
+        const p3 = new THREE.Vector3(x0 + 0.55, 0.55, 0);
+        nextGroup.add(new THREE.Line(
+          new THREE.BufferGeometry().setFromPoints([p2, p1, p3]),
+          new THREE.LineBasicMaterial({
+            color: lambdaMode ? 0xf2cc60 : 0xf85149,
+            transparent: true,
+            opacity: alpha
+          })
+        ));
+      });
+
+      panel.add(nextGroup);
+    }
+
+    return panel;
+  }
+
+  let photonMeshes = [];
+  const sharedDotGeo = new THREE.SphereGeometry(0.085, 12, 12);
+  const sharedDotMat = new THREE.MeshBasicMaterial({ color: 0xffe57f });
+
+  function rebuildScene() {
+    while (worldGroup.children.length > 0) {
+      const child = worldGroup.children[0];
+      worldGroup.remove(child);
+      child.traverse((o) => {
+        if (o.geometry && o.geometry !== sharedDotGeo) o.geometry.dispose();
+        if (o.material) {
+          if (o.material.map) o.material.map.dispose();
+          if (o.material !== sharedDotMat) o.material.dispose();
+        }
+      });
+    }
+    activePhotonTracks = [];
+    photonMeshes = [];
+
+    const tagTop = document.getElementById('tag-top');
+    const tagBottom = document.getElementById('tag-bottom');
+
+    if (viewMode === 'split') {
+      const topY = 1.4;
+      const bottomY = -6.6;
+      if (showProtractor) {
+        worldGroup.add(buildProtractorGrid(topY, 14, CONF_H + 0.6));
+        worldGroup.add(buildProtractorGrid(bottomY, 14, CONF_H + 0.6));
+      }
+      worldGroup.add(buildUniversePanel(false, topY));
+      worldGroup.add(buildUniversePanel(true, bottomY));
+
+      tagTop.style.display = 'block';
+      tagTop.textContent = 'Top: Λ = 0 (Matter Only → Symmetric 45° Null Triangle)';
+      tagBottom.style.display = 'block';
+      tagBottom.textContent = 'Bottom: Λ > 0 (Dark Energy → Flat Spacelike Rectangle)';
+    } else if (viewMode === 'no-lambda') {
+      if (showProtractor) worldGroup.add(buildProtractorGrid(-2.1, 16, CONF_H + 0.8));
+      worldGroup.add(buildUniversePanel(false, -2.1));
+      tagTop.style.display = 'block';
+      tagTop.textContent = 'Λ = 0 (Matter Only → Symmetric 45° Null Triangle)';
+      tagBottom.style.display = 'none';
+    } else {
+      if (showProtractor) worldGroup.add(buildProtractorGrid(-2.1, 16, CONF_H + 0.8));
+      worldGroup.add(buildUniversePanel(true, -2.1));
+      tagTop.style.display = 'block';
+      tagTop.textContent = 'Λ > 0 (Dark Energy → Flat Spacelike Rectangle)';
+      tagBottom.style.display = 'none';
+    }
+
+    if (showPhotons) {
+      const dotGeo = sharedDotGeo;
+      const dotMat = sharedDotMat;
+      activePhotonTracks.forEach((track) => {
+        const mesh = new THREE.Mesh(dotGeo, dotMat);
+        worldGroup.add(mesh);
+        photonMeshes.push({ mesh, track });
+      });
+    }
+  }
+
+  function updatePhotonPositions(dt) {
+    if (!showPhotons || photonMeshes.length === 0) return;
+    photonClock += dt * 0.35;
+
+    photonMeshes.forEach(({ mesh, track }) => {
+      const tNorm = (photonClock + track.phase) % 1.0;
+      const pts = track.pts;
+      const exactIdx = tNorm * (pts.length - 1);
+      const i0 = Math.floor(exactIdx);
+      const i1 = Math.min(i0 + 1, pts.length - 1);
+      const frac = exactIdx - i0;
+
+      const p = new THREE.Vector3().lerpVectors(pts[i0], pts[i1], frac);
+      mesh.position.set(p.x, p.y + track.offsetY, 0.05);
+    });
+  }
+
+  // --- UI CONTROLS ---
+  const btnSplit = document.getElementById('btn-split');
+  const btnNoLambda = document.getElementById('btn-no-lambda');
+  const btnLambda = document.getElementById('btn-lambda');
+  const slider = document.getElementById('morph-slider');
+  const morphVal = document.getElementById('morph-val');
+  const btnAnimate = document.getElementById('btn-animate');
+  const btnReset = document.getElementById('btn-reset');
+  const chkPhotons = document.getElementById('chk-photons');
+  const chkProtractor = document.getElementById('chk-protractor');
+  const chkSymbols = document.getElementById('chk-symbols');
+
+  function setActiveLayoutBtn(activeBtn) {
+    [btnSplit, btnNoLambda, btnLambda].forEach((b) => b.classList.remove('active'));
+    activeBtn.classList.add('active');
+    camera.position.z = viewMode === 'split' ? DEFAULT_CAM_Z : 13.5;
+    rebuildScene();
+  }
+
+  btnSplit.onclick = () => { viewMode = 'split'; setActiveLayoutBtn(btnSplit); };
+  btnNoLambda.onclick = () => { viewMode = 'no-lambda'; setActiveLayoutBtn(btnNoLambda); };
+  btnLambda.onclick = () => { viewMode = 'lambda'; setActiveLayoutBtn(btnLambda); };
+
+  slider.oninput = (e) => {
+    autoAnimate = false;
+    btnAnimate.textContent = '▶ Auto-Animate';
+    morphFactor = parseFloat(e.target.value);
+    updateLabel();
+    rebuildScene();
+  };
+
+  btnAnimate.onclick = () => {
+    autoAnimate = !autoAnimate;
+    btnAnimate.textContent = autoAnimate ? '⏸ Pause' : '▶ Auto-Animate';
+  };
+
+  btnReset.onclick = () => {
+    worldGroup.rotation.set(0, 0, 0);
+    camera.position.set(0, 0, viewMode === 'split' ? DEFAULT_CAM_Z : 13.5);
+  };
+
+  chkPhotons.onchange = (e) => { showPhotons = e.target.checked; rebuildScene(); };
+  chkProtractor.onchange = (e) => { showProtractor = e.target.checked; rebuildScene(); };
+  chkSymbols.onchange = (e) => { showSymbols = e.target.checked; rebuildScene(); };
+
+  function updateLabel() {
+    const pct = Math.round(morphFactor * 100);
+    if (pct === 0) morphVal.textContent = '0% (Physical)';
+    else if (pct === 100) morphVal.textContent = '100% (Penrose 45°)';
+    else morphVal.textContent = `${pct}% Morphing...`;
+  }
+
+  rebuildScene();
+
+  let lastTime = performance.now();
+  function animate(now) {
+    requestAnimationFrame(animate);
+    const dt = (now - lastTime) * 0.001;
+    lastTime = now;
+
+    if (autoAnimate) {
+      morphFactor += 0.006 * animDirection;
+      if (morphFactor >= 1) { morphFactor = 1; animDirection = -1; }
+      else if (morphFactor <= 0) { morphFactor = 0; animDirection = 1; }
+      slider.value = morphFactor;
+      updateLabel();
+      rebuildScene();
+    }
+
+    updatePhotonPositions(dt);
+    renderer.render(scene, camera);
+  }
+
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  requestAnimationFrame(animate);
+</script>
+</body>
+</html>
