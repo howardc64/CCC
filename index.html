@@ -2,30 +2,54 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>Conformal Cyclic Cosmology: Physical vs. Conformal Diagram (v26)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#07090d" />
+  <title>Conformal Cyclic Cosmology: Physical vs. Conformal Diagram (v27)</title>
   <style>
-    body { margin: 0; overflow: hidden; background: #07090d; color: #e6edf3; font-family: system-ui, -apple-system, sans-serif; }
+    * { -webkit-tap-highlight-color: transparent; }
+    html, body { height: 100%; }
+    body {
+      margin: 0; overflow: hidden; overscroll-behavior: none;
+      background: #07090d; color: #e6edf3; font-family: system-ui, -apple-system, sans-serif;
+    }
+    canvas#scene { position: fixed; left: 0; top: 0; display: block; touch-action: none; outline: none; }
+
+    /* Text labels are HTML (projected from the 3D scene each frame) so they stay a readable, constant size. */
+    #labels { position: fixed; left: 0; top: 0; overflow: hidden; pointer-events: none; z-index: 1; }
+    .lbl {
+      position: absolute; left: 0; top: 0; display: none; white-space: nowrap;
+      font: 600 12px/1 system-ui, -apple-system, sans-serif; color: #79c0ff;
+      text-shadow: 0 0 3px #07090d, 0 0 3px #07090d, 0 0 6px #07090d; will-change: transform;
+    }
+    .lbl.sec { font-size: 10.5px; }
+
     #ui {
-      position: absolute; top: 14px; left: 14px; z-index: 10;
+      position: absolute; top: 14px; left: 14px; z-index: 10; box-sizing: border-box;
       background: rgba(13, 17, 23, 0.92); padding: 14px 16px; border-radius: 10px;
-      border: 1px solid #30363d; width: 325px; box-shadow: 0 8px 24px rgba(0,0,0,0.65);
+      border: 1px solid #30363d; width: 359px; box-shadow: 0 8px 24px rgba(0,0,0,0.65);
+      max-height: calc(100vh - 28px); max-height: calc(100dvh - 28px); overflow-y: auto;
+      user-select: none; -webkit-user-select: none;
     }
     h2 { margin: 0 0 6px 0; font-size: 15px; color: #58a6ff; }
     p { font-size: 11.5px; color: #8b949e; line-height: 1.4; margin: 0 0 10px 0; }
     .control { margin-bottom: 10px; }
     label { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; color: #c9d1d9; }
-    input[type="range"] { width: 100%; cursor: pointer; accent-color: #1f6feb; }
-    .buttons { display: flex; gap: 6px; }
+    input[type="range"] { width: 100%; cursor: pointer; accent-color: #1f6feb; margin: 0; display: block; }
+    .buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+    .buttons button { flex: 1 1 30%; }
+    .buttons.seg { flex-wrap: nowrap; }
+    .buttons.seg button { flex: 1 1 0; }
     button {
-      flex: 1; padding: 6px 8px; border: 1px solid #30363d; border-radius: 6px;
+      padding: 6px 8px; border: 1px solid #30363d; border-radius: 6px; font-family: inherit;
       background: #161b22; color: #c9d1d9; cursor: pointer; font-size: 11.5px; font-weight: 600;
-      transition: background 0.15s, border-color 0.15s;
+      transition: background 0.15s, border-color 0.15s; touch-action: manipulation;
     }
-    button:hover { background: #1f242c; }
+    button:disabled { cursor: default; }
     button.active { background: #1f6feb; border-color: #58a6ff; color: #fff; }
+    .compact-only { display: none; }
     .checkbox-row {
       display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: #c9d1d9;
-      margin-bottom: 5px; cursor: pointer; user-select: none;
+      margin-bottom: 5px; cursor: pointer; user-select: none; justify-content: flex-start;
     }
     .checkbox-row input { cursor: pointer; accent-color: #1f6feb; }
     .legend { margin-top: 8px; font-size: 10.5px; border-top: 1px solid #30363d; padding-top: 8px; color: #8b949e; }
@@ -40,6 +64,21 @@
     #tag-top { top: 12px; color: #ff7b72; border-color: rgba(255,123,114,0.4); }
     #tag-bottom { bottom: 12px; color: #3fb950; border-color: rgba(63,185,80,0.4); }
 
+    #rotate-hint {
+      display: none; position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 6;
+      width: max-content; max-width: calc(100vw - 24px); box-sizing: border-box; align-items: center; gap: 10px;
+      background: rgba(13, 17, 23, 0.94); border: 1px solid #30363d; color: #c9d1d9;
+      font-size: 12.5px; line-height: 1.35; padding: 6px 6px 6px 14px; border-radius: 22px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+    }
+    #rotate-hint.show { display: flex; }
+    #rotate-hint button { flex: none; width: 36px; min-height: 36px; padding: 0; border-radius: 50%; font-size: 16px; }
+
+    @media (hover: hover) {
+      button:hover:not(:disabled) { background: #1f242c; }
+      button.active:hover:not(:disabled) { background: #1f6feb; }
+    }
+
     #formulas {
       display: none; position: fixed; inset: 0; z-index: 20;
       background: rgba(7, 9, 13, 0.82); backdrop-filter: blur(3px);
@@ -48,7 +87,7 @@
     #formulas.open { display: flex; }
     #formulas .sheet {
       background: #0d1117; border: 1px solid #30363d; border-radius: 12px;
-      width: min(880px, 92vw); max-height: 86vh; overflow-y: auto;
+      width: min(880px, 92vw); max-height: 86vh; overflow-y: auto; overscroll-behavior: contain;
       padding: 20px 26px 24px; box-shadow: 0 12px 40px rgba(0,0,0,0.7);
     }
     #formulas .sheet-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
@@ -57,43 +96,128 @@
     #formulas .close { flex: none; width: 32px; padding: 4px 0; font-size: 16px; }
     #formulas p { font-size: 12.5px; color: #8b949e; margin: 4px 0; line-height: 1.5; }
     #formulas .katex { font-size: 1.12em; color: #e6edf3; }
-    #formulas .katex-display { margin: 0.4em 0; }
+    #formulas .katex-display { margin: 0.4em 0; overflow-x: auto; overflow-y: hidden; }
     #formulas .eq {
       background: #161b22; border-left: 3px solid #1f6feb;
       border-radius: 4px; padding: 6px 12px; margin: 5px 0; overflow-x: auto;
     }
     #formulas .eq.red { border-left-color: #ff7b72; }
     #formulas .eq.green { border-left-color: #3fb950; }
+    #formulas .tbl { overflow-x: auto; }
     #formulas table { border-collapse: collapse; width: 100%; font-size: 12px; margin-top: 4px; }
     #formulas td, #formulas th { border-bottom: 1px solid #21262d; padding: 4px 8px; text-align: left; color: #c9d1d9; }
     #formulas th { color: #8b949e; font-weight: 600; }
     #formulas td:first-child { white-space: nowrap; }
 
     #tour {
-      display: none; position: fixed; left: 16px; bottom: 16px; width: 340px; z-index: 10;
+      display: none; position: fixed; left: 16px; bottom: 16px; width: 340px; z-index: 10; box-sizing: border-box;
       background: rgba(13, 17, 23, 0.95); border: 1px solid #30363d; border-radius: 10px;
       padding: 12px 14px 12px; color: #c9d1d9; box-shadow: 0 8px 28px rgba(0,0,0,0.6);
     }
     #tour.open { display: block; }
     #tour .tour-top { display: flex; justify-content: space-between; font-size: 10.5px; color: #8b949e; margin-bottom: 4px; }
+    #tour .swipe-hint { display: none; }
     #tour h4 { margin: 0 0 6px; font-size: 14px; color: #f2cc60; }
     #tour p { margin: 0 0 10px; font-size: 12.5px; line-height: 1.5; color: #c9d1d9; }
     #tour .tour-dots { display: flex; gap: 5px; margin-bottom: 10px; }
     #tour .tour-dots span { flex: 1; height: 3px; border-radius: 2px; background: #30363d; }
     #tour .tour-dots span.on { background: #58a6ff; }
     #tour .tour-btns { display: flex; gap: 8px; }
+    #tour .tour-btns button { flex: 1; }
+    @media (hover: none) {
+      #tour .keys-hint { display: none; }
+      #tour .swipe-hint { display: inline; }
+    }
+
+    /* ---------- Phones and other small screens: bottom sheet, larger tap targets, full-screen formulas ---------- */
+    @media (max-width: 700px), (max-height: 520px) {
+      #ui {
+        top: auto; left: 0; right: 0; bottom: 0; width: auto; z-index: 12;
+        border-radius: 14px 14px 0 0; border-width: 1px 0 0 0;
+        padding: 10px max(14px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+        max-height: 60vh; max-height: 60dvh; box-shadow: 0 -6px 20px rgba(0,0,0,0.5);
+      }
+      #ui h2 { font-size: 14px; }
+      #ui .compact-only { display: block; }
+      #ui.collapsed { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+      #ui.collapsed h2, #ui.collapsed .layout-lbl, #ui.collapsed .adv { display: none; }
+      #ui.collapsed .control { margin: 0; flex: 1 1 100%; }
+      #ui .control { margin-bottom: 12px; }
+      button { min-height: 44px; font-size: 13px; padding: 8px 10px; }
+      .buttons button { flex: 1 1 40%; }
+      .buttons.seg button { flex: 1 1 0; }
+      label { font-size: 13px; }
+      .checkbox-row { font-size: 13px; min-height: 40px; margin-bottom: 0; gap: 12px; }
+      .checkbox-row input { width: 20px; height: 20px; flex: none; }
+      .legend { font-size: 11.5px; }
+      .legend div { margin-bottom: 6px; }
+      p { font-size: 12.5px; }
+      input[type="range"] { -webkit-appearance: none; appearance: none; height: 36px; background: transparent; }
+      input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: #30363d; }
+      input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none; width: 28px; height: 28px; border-radius: 50%; margin-top: -11px;
+        background: #1f6feb; border: 2px solid #58a6ff;
+      }
+      input[type="range"]::-moz-range-track { height: 6px; border-radius: 3px; background: #30363d; }
+      input[type="range"]::-moz-range-thumb { width: 24px; height: 24px; border-radius: 50%; background: #1f6feb; border: 2px solid #58a6ff; }
+
+      .lbl { font-size: 11px; }
+      .lbl.sec { display: none !important; }
+      .panel-tag {
+        font-size: 10.5px; padding: 4px 10px; border-radius: 14px; line-height: 1.25;
+        white-space: normal; text-align: center; width: max-content; max-width: calc(100vw - 16px); box-sizing: border-box;
+      }
+      #tag-top { top: 6px; }
+
+      #tour {
+        left: 0; right: 0; bottom: 0; width: auto; z-index: 13; border-radius: 14px 14px 0 0; border-width: 1px 0 0 0;
+        padding: 12px max(16px, env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+      }
+      #tour p { font-size: 13.5px; max-height: 30vh; max-height: 30dvh; overflow-y: auto; overscroll-behavior: contain; }
+      #tour .tour-top { font-size: 11.5px; }
+      body.tour-on #ui { display: none; }
+
+      #formulas { align-items: stretch; justify-content: stretch; background: #0d1117; backdrop-filter: none; }
+      #formulas .sheet {
+        width: 100%; height: 100%; max-height: none; border: 0; border-radius: 0; box-shadow: none; box-sizing: border-box;
+        padding: 0 max(14px, env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+        -webkit-overflow-scrolling: touch;
+      }
+      #formulas .sheet-head {
+        position: sticky; top: 0; z-index: 3; background: #0d1117; margin: 0 0 4px;
+        padding: calc(10px + env(safe-area-inset-top)) 0 10px; border-bottom: 1px solid #21262d;
+      }
+      #formulas h1 { font-size: 16px; }
+      #formulas .close { width: 44px; height: 44px; padding: 0; font-size: 24px; }
+      #formulas p { font-size: 13.5px; }
+      #formulas .eq { padding: 6px 10px; }
+    }
+
+    /* Landscape phones: collapsed bar stays at the bottom; the expanded sheet and the tour become a left-hand panel. */
+    @media (min-width: 701px) and (max-height: 520px) {
+      #ui.collapsed .control { flex: 1 1 220px; }
+      #ui:not(.collapsed) {
+        top: 0; bottom: 0; right: auto; width: min(340px, 44vw); max-height: none;
+        border-radius: 0 12px 12px 0; border-width: 0 1px 0 0; box-shadow: 6px 0 20px rgba(0,0,0,0.5);
+      }
+      #tour.open { display: flex; flex-direction: column; }
+      #tour { top: 0; right: auto; bottom: 0; width: min(340px, 44vw); border-radius: 0 12px 12px 0; border-width: 0 1px 0 0; }
+      #tour p { max-height: none; flex: 1 1 auto; }
+    }
   </style>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
 </head>
 <body>
 
-<div id="ui">
-  <h2>CCC Spacetime Morph (v26)</h2>
-  <p>Idealized 1+1D comparison: Einstein–de Sitter (Λ = 0) and pure de Sitter (Λ &gt; 0). Conformal diagrams show causal structure; CCC is a hypothesis, not an established description of our universe.</p>
+<div id="labels" aria-hidden="true"></div>
+
+<div id="ui" class="collapsed">
+  <h2>CCC Spacetime Morph (v27)</h2>
+  <p class="adv">Idealized 1+1D comparison: Einstein–de Sitter (Λ = 0) and pure de Sitter (Λ &gt; 0). Conformal diagrams show causal structure; CCC is a hypothesis, not an established description of our universe.</p>
 
   <div class="control">
-    <label><span>View Layout:</span></label>
-    <div class="buttons">
+    <label class="layout-lbl"><span>View Layout:</span></label>
+    <div class="buttons seg" role="group" aria-label="View layout">
       <button id="btn-split" class="active">Top / Bottom</button>
       <button id="btn-no-lambda">Λ = 0 Only</button>
       <button id="btn-lambda">Λ &gt; 0 Only</button>
@@ -105,21 +229,22 @@
       <span>Diagram Morph (schematic):</span>
       <span id="morph-val" style="color:#58a6ff; font-weight:600;">100% (conformal diagram)</span>
     </label>
-    <input type="range" id="morph-slider" min="0" max="1" step="0.005" value="1" />
-    <p style="margin:4px 0 0;">The endpoints show different diagram constructions; intermediate frames are visual blends, not physical coordinate transformations.</p>
+    <input type="range" id="morph-slider" aria-label="Diagram morph" min="0" max="1" step="0.005" value="1" />
+    <p class="adv" style="margin:4px 0 0;">The endpoints show different diagram constructions; intermediate frames are visual blends, not physical coordinate transformations.</p>
   </div>
 
   <div class="control buttons">
     <button id="btn-animate">&#9654; Auto-Animate</button>
-    <button id="btn-reset">Reset View</button>
-    <button id="btn-formulas">ƒ Formulas</button>
+    <button id="btn-reset" class="adv">Reset View</button>
+    <button id="btn-formulas" class="adv">ƒ Formulas</button>
+    <button id="btn-sheet" class="compact-only" aria-expanded="false" aria-controls="ui">More ▴</button>
   </div>
 
-  <div class="control buttons">
+  <div class="control buttons adv">
     <button id="btn-tour">🎓 Guided Tour</button>
   </div>
 
-  <div class="control" style="border-top:1px solid #30363d; padding-top:8px;">
+  <div class="control adv" style="border-top:1px solid #30363d; padding-top:8px;">
     <label class="checkbox-row">
       <input type="checkbox" id="chk-photons" checked />
       <span>Animated Traveling Photon Pulses</span>
@@ -134,10 +259,11 @@
     </label>
   </div>
 
-  <div class="legend">
+  <div class="legend adv">
     <div><span class="dot" style="background:#ff7b72;"></span>t = 0 floor (Big Bang only in Λ = 0 model)</div>
     <div><span class="dot" style="background:#485366;"></span>Comoving Galaxy Grid (±160 Gly; ±80 Gly for Λ&gt;0)</div>
     <div><span class="dot" style="background:#f2cc60;"></span>Light Rays (Dead-straight 45° at 100%; fade toward the dashed end of the plotted interval)</div>
+    <div><span class="dot" style="background:#8b949e;"></span>Dashed line in the physical view: t = 40 Gyr, end of the plotted interval (rays continue)</div>
     <div><span class="dot" style="background:#79c0ff;"></span>Future Infinity Boundary (Null vs. Spacelike)</div>
     <div><span class="dot" style="background:#d2a8ff;"></span>Illustrative hypothetical Hawking-point markers</div>
     <div><span class="dot" style="background:#8b949e;"></span>Geometric boundary comparison (not a CCC glue test)</div>
@@ -145,11 +271,13 @@
 </div>
 
 <div id="tag-top" class="panel-tag">Top: Einstein–de Sitter comparison (Λ = 0; null future boundary)</div>
+<div id="rotate-hint" role="status"><span>This diagram is wide: rotate your phone for a larger view, or pinch to zoom.</span><button id="rotate-hint-close" aria-label="Dismiss hint">&times;</button></div>
+
 <div id="tag-bottom" class="panel-tag">Bottom: Pure de Sitter comparison (Λ &gt; 0; finite χ window; spacelike future boundary)</div>
 
 
 <div id="tour">
-  <div class="tour-top"><span id="tour-count"></span><span>← → keys work</span></div>
+  <div class="tour-top"><span id="tour-count"></span><span class="keys-hint">← → keys work</span><span class="swipe-hint">swipe ‹ › here</span></div>
   <h4 id="tour-title"></h4>
   <p id="tour-body"></p>
   <div class="tour-dots" id="tour-dots"></div>
@@ -164,11 +292,12 @@
   <div class="sheet">
     <div class="sheet-head">
       <h1>Formulas used in this diagram</h1>
-      <button class="close" id="btn-formulas-close" title="Close (Esc)">&times;</button>
+      <button class="close" id="btn-formulas-close" title="Close (Esc)" aria-label="Close formulas">&times;</button>
     </div>
     <p>The coordinate $\chi$ is comoving (1 unit = 10 Gly). $t$ is cosmic time in Gyr and $\eta$ is conformal time in grid units. Both cosmologies below are idealized comparison models, not a precision fit to the observed universe. <strong>Units:</strong> natural units $c=1$ are used, so one Gyr of light-travel time is numerically one Gly; $\eta(t)$ computed with $t$ in Gyr is therefore a comoving distance in Gly, and $\ell=10$ Gly converts it to grid units.</p>
 
     <h3>Constants</h3>
+    <div class="tbl">
     <table>
       <tr><th>Symbol</th><th>Value</th><th>Meaning</th></tr>
       <tr><td>$T_0$</td><td>$13.8\ \text{Gyr}$</td><td>Reference epoch; sets $a(T_0)=1$ in both toy models</td></tr>
@@ -181,6 +310,7 @@
       <tr><td>$c_s$</td><td>$0.09$</td><td>Horizontal display scale of the physical diagram (same for both panels)</td></tr>
       <tr><td>$K$</td><td>$0.14$</td><td>Compactification stiffness for $\Lambda=0$, in units of inverse grid units, so that $K(\eta\pm\chi)$ is dimensionless</td></tr>
     </table>
+    </div>
 
     <h3>$\Lambda=0$ &mdash; Einstein&ndash;de Sitter comparison model</h3>
     <div class="eq">$$a(t)=\left(\frac{t}{T_0}\right)^{2/3}\qquad\qquad \eta(t)=\int_0^t\frac{dt'}{a(t')}=3\,T_0^{2/3}\,t^{1/3}$$</div>
@@ -226,42 +356,34 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 
 <script>
+  if (typeof THREE === 'undefined') {
+    document.body.insertAdjacentHTML('beforeend',
+      '<div style="position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:#c9d1d9;background:#07090d">three.js could not be loaded from the CDN. Check your connection and reload.</div>');
+    throw new Error('three.js not loaded');
+  }
+
+  // ---------- Media queries (kept in sync with the CSS above) ----------
+  const mqCompact = window.matchMedia('(max-width: 700px), (max-height: 520px)'); // phone-style UI
+  const mqNarrow = window.matchMedia('(max-width: 700px)');                       // portrait phone: tabs instead of stacked panels
+  const onMQ = (mq, fn) => (mq.addEventListener ? mq.addEventListener('change', fn) : mq.addListener(fn));
+  const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
+
+  // ---------- Renderer / scene ----------
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 200);
-  const DEFAULT_CAM_Z = 21.5;
-  camera.position.set(0, 0, DEFAULT_CAM_Z);
-
+  const camera = new THREE.PerspectiveCamera(44, 1, 0.1, 400);
   const renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.setPixelRatio(window.devicePixelRatio);
-  document.body.appendChild(renderer.domElement);
+  renderer.domElement.id = 'scene';
+  document.body.insertBefore(renderer.domElement, document.body.firstChild);
+  const canvas = renderer.domElement;
 
-  const worldGroup = new THREE.Group();
-  scene.add(worldGroup);
+  const spin = new THREE.Group();        // rotated by the user, pivots about the centre of the visible content
+  scene.add(spin);
+  const worldGroup = new THREE.Group();  // shifted so the content centre sits at the pivot
+  spin.add(worldGroup);
 
-  let isDragging = false;
-  let prevMouse = { x: 0, y: 0 };
-  window.addEventListener('mousedown', (e) => {
-    if (e.target.closest('#ui') || e.target.closest('#formulas') || e.target.closest('#tour')) return;
-    isDragging = true;
-    prevMouse = { x: e.clientX, y: e.clientY };
-  });
-  window.addEventListener('mouseup', () => { isDragging = false; });
-  window.addEventListener('mousemove', (e) => {
-    if (!isDragging) return;
-    worldGroup.rotation.y += (e.clientX - prevMouse.x) * 0.007;
-    worldGroup.rotation.x += (e.clientY - prevMouse.y) * 0.007;
-    prevMouse = { x: e.clientX, y: e.clientY };
-  });
-
-  window.addEventListener('wheel', (e) => {
-    if (e.target.closest('#ui') || e.target.closest('#formulas') || e.target.closest('#tour')) return;
-    e.preventDefault();
-    camera.position.z = THREE.MathUtils.clamp(camera.position.z + e.deltaY * 0.015, 7, 45);
-  }, { passive: false });
-
-  // --- STATE ---
-  let viewMode = 'split';
+  // ---------- STATE ----------
+  let viewMode = 'split';        // user's layout choice when the screen is wide enough
+  let tabMode = 'no-lambda';     // which single panel is shown on a portrait phone
   let morphFactor = 1.0;
   let autoAnimate = false;
   let animDirection = -1;
@@ -269,6 +391,13 @@
   let showProtractor = true;
   let showSymbols = true;
   let photonClock = 0;
+  let tourOpen = false;
+  let tourTarget = null;
+  let uiCollapsed = true;        // bottom-sheet state on small screens
+
+  let userZoom = 1, panX = 0, panY = 0, fitZ = 20;
+  const ZMIN = 0.4, ZMAX = 6;
+  let canvasW = 1, canvasH = 1;
 
   // --- COSMOLOGICAL CONSTANTS ---
   const T0 = 13.8;
@@ -288,10 +417,13 @@
   const tOfEtaDS = (eta) => -Math.log(1 - H_DS * eta * GLY_PER_CHI * Math.exp(-H_DS * T0)) / H_DS;
   const ETA_INF_DS = Math.exp(H_DS * T0) / H_DS / GLY_PER_CHI; // lim(t→∞) etaDS(t), ≈ 3.76 grid units
   const CONF_HW_DS = CONF_H * CHI_MAX_DS / ETA_INF_DS; // finite-window half-width; makes displayed light rays 45°
-  // For Λ > 0 the time parameter c ∈ [0, 1] is the conformal fraction c = eta / eta_inf, so the conformal height is exactly
-  // Y = H · eta(t) / eta_inf and c = 1 is ℐ⁺ (t → ∞). The physical view only shows t <= T_MAX_PHYS, so events with
+  // For Λ > 0 the time parameter s ∈ [0, 1] is the conformal fraction s = eta / eta_inf, so the conformal height is exactly
+  // Y = H · eta(t) / eta_inf and s = 1 is ℐ⁺ (t → ∞). The physical view only shows t <= T_MAX_PHYS, so events with
   // t > T_MAX_PHYS are held at their T_MAX_PHYS position there. S_WINDOW is the fraction of conformal time inside that window.
   const S_WINDOW = etaDS(T_MAX_PHYS) / ETA_INF_DS; // ≈ 0.956
+
+  const EDS_C = 3.0 * Math.pow(T0, 2 / 3);
+  const ETA_MAX_PHYS_EDS = EDS_C * Math.pow(T_MAX_PHYS, 1 / 3);
 
   // Symmetric 1+1D Penrose light-cone compactification for Λ = 0:
   // Maps infinite comoving space (-inf, +inf) and conformal time [0, +inf) into a full symmetric 45° triangle:
@@ -300,439 +432,318 @@
     const scale = CONF_H / (Math.PI * 0.5);
     const A = Math.atan(K_MATTER * (eta + chi));   // advanced null coordinate
     const B = Math.atan(K_MATTER * (eta - chi));   // retarded null coordinate
-    const confX = 0.5 * (A - B) * scale;           // R: horizontal (space)
-    const confY = 0.5 * (A + B) * scale;           // T: vertical (time)
-    return { confX, confY };
+    return { confX: 0.5 * (A - B) * scale, confY: 0.5 * (A + B) * scale };
   }
 
-  function getPoint(chi, s, lambdaMode, morph) {
-    let physX, physY, confX, confY;
-
+  // Physical and conformal screen positions of the event (chi, s). Neither depends on the morph value,
+  // so they are computed once when a line is built; the morph slider only blends between them.
+  function pointPC(chi, s, lambdaMode, o) {
     if (!lambdaMode) {
       // Λ = 0 (Matter-only EdS): a(t) = (t / T0)^(2/3), eta(t) = 3 * T0^(2/3) * t^(1/3)
-      const etaMaxPhys = 3.0 * Math.pow(T0, 2/3) * Math.pow(T_MAX_PHYS, 1/3);
-      const etaPhys = s * etaMaxPhys;
-      const t = Math.pow(etaPhys / (3.0 * Math.pow(T0, 2/3)), 3.0);
-      const a = Math.pow(t / T0, 2/3);
-
-      physX = chi * a * SPACE_SCALE;
-      physY = (t / T_MAX_PHYS) * CONF_H;
-
-      // In conformal mode, stretch eta from 0 to infinity via tan(s * pi/2)
-      const sClamped = Math.min(s, 0.9999);
-      const etaInf = Math.tan(sClamped * Math.PI * EDS_SWEEP) / K_MATTER;
+      const etaPhys = s * ETA_MAX_PHYS_EDS;
+      const t = Math.pow(etaPhys / EDS_C, 3.0);
+      const a = Math.pow(t / T0, 2 / 3);
+      o.px = chi * a * SPACE_SCALE;
+      o.py = (t / T_MAX_PHYS) * CONF_H;
+      // Conformal mode: sweep eta toward infinity via tan(); finite cutoff at s = 0.9999
+      const etaInf = Math.tan(Math.min(s, 0.9999) * Math.PI * EDS_SWEEP) / K_MATTER;
       const p = getMatterPenroseXY(chi, etaInf);
-      confX = p.confX;
-      confY = p.confY;
+      o.cx = p.confX; o.cy = p.confY;
     } else {
       // Λ > 0 (pure de Sitter). s is the conformal fraction eta / eta_inf (s = 1 is ℐ⁺, t = ∞).
-      const c = Math.min(Math.max(s, 0), 1);
+      const c = clamp(s, 0, 1);
       const tFull = c >= 1 ? Infinity : tOfEtaDS(c * ETA_INF_DS);
       const t = Math.min(tFull, T_MAX_PHYS);          // physical view shows only t <= T_MAX_PHYS
       const a = Math.exp(H_DS * (t - T0));
-      physX = chi * a * SPACE_SCALE;
-      physY = (t / T_MAX_PHYS) * CONF_H;
-
-      confX = (chi / CHI_MAX_DS) * CONF_HW_DS;
-      confY = CONF_H * c;                             // = H · eta(t) / eta_inf
+      o.px = chi * a * SPACE_SCALE;
+      o.py = (t / T_MAX_PHYS) * CONF_H;
+      o.cx = (chi / CHI_MAX_DS) * CONF_HW_DS;
+      o.cy = CONF_H * c;                              // = H · eta(t) / eta_inf
     }
-
-    return new THREE.Vector3(
-      THREE.MathUtils.lerp(physX, confX, morph),
-      THREE.MathUtils.lerp(physY, confY, morph),
-      0
-    );
   }
 
-  function makeTextSprite(text, colorHex, fontSize = 28) {
-    const canvas = document.createElement('canvas');
-    canvas.width = 512;
-    canvas.height = 128;
-    const ctx = canvas.getContext('2d');
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.font = `bold ${fontSize}px system-ui, -apple-system, sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = colorHex;
-    ctx.fillText(text, canvas.width / 2, canvas.height / 2);
-
-    const tex = new THREE.CanvasTexture(canvas);
-    const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
-    const sprite = new THREE.Sprite(mat);
-    sprite.scale.set(5.4, 1.35, 1);
-    return sprite;
+  // A polyline whose vertex positions are blended in place: P(m) = (1-m) P_phys + m P_conf.
+  function makeMorphLine(count, fill, material, z) {
+    const phys = new Float32Array(count * 2), conf = new Float32Array(count * 2);
+    const o = { px: 0, py: 0, cx: 0, cy: 0 };
+    for (let j = 0; j < count; j++) {
+      fill(j, o);
+      phys[2 * j] = o.px; phys[2 * j + 1] = o.py; conf[2 * j] = o.cx; conf[2 * j + 1] = o.cy;
+    }
+    const attr = new THREE.BufferAttribute(new Float32Array(count * 3), 3);
+    attr.setUsage(THREE.DynamicDrawUsage);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', attr);
+    const line = new THREE.Line(geo, material);
+    line.frustumCulled = false;
+    const arr = attr.array;
+    const update = (m) => {
+      for (let j = 0; j < count; j++) {
+        const px = phys[2 * j], py = phys[2 * j + 1];
+        arr[3 * j] = px + (conf[2 * j] - px) * m;
+        arr[3 * j + 1] = py + (conf[2 * j + 1] - py) * m;
+        arr[3 * j + 2] = z;
+      }
+      attr.needsUpdate = true;
+    };
+    return { line, geo, update, arr, count };
   }
 
-  function buildProtractorGrid(centerY, widthSpan, heightSpan) {
-    const group = new THREE.Group();
-    group.position.set(0, centerY, -0.05);
-    const mat = new THREE.LineBasicMaterial({ color: 0x1e2636, transparent: true, opacity: 0.75 });
-    const step = 0.77;
-    const halfW = widthSpan * 0.5;
-    const minY = -0.3;
-    const maxY = heightSpan + 1.5;
-
+  function buildProtractor(widthSpan, heightSpan) {
+    const step = 0.77, halfW = widthSpan * 0.5, minY = -0.3, maxY = heightSpan + 1.5;
+    const pos = [];
     for (let c = -halfW - maxY; c <= halfW + maxY; c += step) {
-      const pts1 = [];
-      const x1a = Math.max(-halfW, minY - c);
-      const x1b = Math.min(halfW, maxY - c);
-      if (x1a < x1b) {
-        pts1.push(new THREE.Vector3(x1a, x1a + c, 0), new THREE.Vector3(x1b, x1b + c, 0));
-        group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts1), mat));
-      }
-
-      const pts2 = [];
-      const x2a = Math.max(-halfW, c - maxY);
-      const x2b = Math.min(halfW, c - minY);
-      if (x2a < x2b) {
-        pts2.push(new THREE.Vector3(x2a, -x2a + c, 0), new THREE.Vector3(x2b, -x2b + c, 0));
-        group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts2), mat));
-      }
+      const x1a = Math.max(-halfW, minY - c), x1b = Math.min(halfW, maxY - c);
+      if (x1a < x1b) pos.push(x1a, x1a + c, 0, x1b, x1b + c, 0);
+      const x2a = Math.max(-halfW, c - maxY), x2b = Math.min(halfW, c - minY);
+      if (x2a < x2b) pos.push(x2a, -x2a + c, 0, x2b, -x2b + c, 0);
     }
-    return group;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    const seg = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: 0x1e2636, transparent: true, opacity: 0.75 }));
+    seg.position.z = -0.05;
+    return seg;
   }
 
-  let activePhotonTracks = [];
+  // ---------- HTML text labels (projected from scene positions each frame) ----------
+  const labelsEl = document.getElementById('labels');
+  const allLabels = [];
+  function addLabel(panel, x, y, full, short, color, kind, secondary) {
+    const el = document.createElement('div');
+    el.className = 'lbl' + (secondary ? ' sec' : '');
+    el.style.color = color;
+    labelsEl.appendChild(el);
+    const lbl = { el, panel, local: new THREE.Vector3(x, y, 0.05), full, short, kind, alpha: 0, shown: false };
+    allLabels.push(lbl);
+    panel.labels.push(lbl);
+    return lbl;
+  }
+  function refreshLabelText() {
+    const c = mqCompact.matches;
+    allLabels.forEach((l) => { l.el.textContent = c ? l.short : l.full; });
+  }
+  const _v = new THREE.Vector3();
+  function updateLabels() {
+    allLabels.forEach((l) => {
+      let show = l.panel.group.visible && l.alpha > 0.01;
+      if (show) {
+        _v.copy(l.local).applyMatrix4(l.panel.group.matrixWorld).project(camera);
+        if (_v.z < -1 || _v.z > 1) show = false;
+      }
+      if (!show) {
+        if (l.shown) { l.el.style.display = 'none'; l.shown = false; }
+        return;
+      }
+      if (!l.shown) { l.el.style.display = 'block'; l.shown = true; }
+      const x = (_v.x * 0.5 + 0.5) * canvasW, y = (-_v.y * 0.5 + 0.5) * canvasH;
+      l.el.style.opacity = l.alpha.toFixed(3);
+      l.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)`;
+    });
+  }
 
-  function buildUniversePanel(lambdaMode, offsetY) {
-    const panel = new THREE.Group();
-    panel.position.set(0, offsetY, 0);
+  // ---------- Panels: built once; the morph slider only updates vertex positions in place ----------
+  const sharedDotGeo = new THREE.SphereGeometry(0.085, 12, 12);
+  const sharedDotMat = new THREE.MeshBasicMaterial({ color: 0xffe57f });
+
+  function buildPanel(lambdaMode) {
+    const group = new THREE.Group();
+    const panel = { group, lambdaMode, labels: [], tracks: [], applied: null, update: null, applyVisibility: null };
 
     const chiMax = lambdaMode ? CHI_MAX_DS : CHI_MAX;
-    const chiTicks = lambdaMode
-      ? [-8, -7, -6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8]
-      : [-16, -14, -12, -10, -8, -6, -4, -2, 0, 2, 4, 6, 8, 10, 12, 14, 16];
+    const chiTicks = [];
+    if (lambdaMode) for (let c = -8; c <= 8; c += 1) chiTicks.push(c);
+    else for (let c = -16; c <= 16; c += 2) chiTicks.push(c);
     const sSteps = 80;
     const gridMat = new THREE.LineBasicMaterial({ color: 0x2c3442 });
 
+    const morphLines = [];
+    const extraUpdaters = [];
+    const addML = (count, fill, mat, z) => {
+      const ml = makeMorphLine(count, fill, mat, z || 0);
+      group.add(ml.line);
+      morphLines.push(ml);
+      return ml;
+    };
+
+    const protractor = buildProtractor(lambdaMode ? 17.6 : 14, CONF_H + 0.7);
+    group.add(protractor);
+
     // A. COMOVING GALAXY WORLDLINES (chi = constant)
-    chiTicks.forEach((chi) => {
-      const pts = [];
-      for (let j = 0; j <= sSteps; j++) {
-        pts.push(getPoint(chi, j / sSteps, lambdaMode, morphFactor));
-      }
-      panel.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), gridMat));
-    });
+    chiTicks.forEach((chi) => addML(sSteps + 1, (j, o) => pointPC(chi, j / sSteps, lambdaMode, o), gridMat));
 
     // B. CONSTANT TIME SLICES (s = constant)
     for (let j = 1; j <= 10; j++) {
       const s = lambdaMode ? (j / 11) * S_WINDOW : j / 11; // Λ>0: slices inside the physical window
-      const pts = [];
-      for (let i = 0; i <= 80; i++) {
-        const chi = -chiMax + (2 * chiMax * i) / 80;
-        pts.push(getPoint(chi, s, lambdaMode, morphFactor));
-      }
-      panel.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), gridMat));
+      addML(81, (i, o) => pointPC(-chiMax + (2 * chiMax * i) / 80, s, lambdaMode, o), gridMat);
     }
 
     // C. BIG BANG FLOOR (t = 0, Red)
-    const floorPts = [];
-    for (let i = 0; i <= 60; i++) {
-      const chi = -chiMax + (2 * chiMax * i) / 60;
-      floorPts.push(getPoint(chi, 0, lambdaMode, morphFactor));
-    }
-    panel.add(new THREE.Line(
-      new THREE.BufferGeometry().setFromPoints(floorPts),
-      new THREE.LineBasicMaterial({ color: 0xff7b72 })
-    ));
+    addML(61, (i, o) => pointPC(-chiMax + (2 * chiMax * i) / 60, 0, lambdaMode, o),
+      new THREE.LineBasicMaterial({ color: 0xff7b72 }));
 
     // D. FUTURE INFINITY BOUNDARY (Blue — fades in as morphFactor > 0.25)
-    if (morphFactor > 0.25) {
-      const infAlpha = Math.min(1, (morphFactor - 0.25) / 0.55);
-      const roofMat = new THREE.LineBasicMaterial({
-        color: 0x79c0ff, transparent: true, opacity: infAlpha
+    const roofMat = new THREE.LineBasicMaterial({ color: 0x79c0ff, transparent: true, opacity: 0 });
+    const roofObjs = [];
+    if (!lambdaMode) {
+      // Symmetric 45° null-infinity edges: (-H, 0)->(0, H) and (H, 0)->(0, H)
+      [[-CONF_H, 0], [CONF_H, 0]].forEach(([x0, y0]) => {
+        const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([
+          new THREE.Vector3(x0, y0, 0), new THREE.Vector3(0, CONF_H, 0)]), roofMat);
+        group.add(l); roofObjs.push(l);
       });
-
-      if (!lambdaMode) {
-        // True symmetric 45° Null Infinity boundary: left edge (-CONF_H, 0)->(0, CONF_H) & right edge (CONF_H, 0)->(0, CONF_H)
-        const leftNullPts = [
-          new THREE.Vector3(-CONF_H, 0, 0),
-          new THREE.Vector3(0, CONF_H, 0)
-        ];
-        const rightNullPts = [
-          new THREE.Vector3(CONF_H, 0, 0),
-          new THREE.Vector3(0, CONF_H, 0)
-        ];
-        panel.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(leftNullPts), roofMat));
-        panel.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(rightNullPts), roofMat));
-      } else {
-        const roofPts = [];
-        for (let i = 0; i <= 80; i++) {
-          const chi = -chiMax + (2 * chiMax * i) / 80;
-          roofPts.push(getPoint(chi, 1.0, lambdaMode, morphFactor));
-        }
-        panel.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(roofPts), roofMat));
-      }
+    } else {
+      roofObjs.push(addML(81, (i, o) => pointPC(-chiMax + (2 * chiMax * i) / 80, 1.0, true, o), roofMat).line);
     }
 
-    // E. LIGHT RAYS (Dead-straight 45° in conformal coordinates!)
+    // E. LIGHT RAYS (dead-straight 45° in conformal coordinates)
     const rayMat = new THREE.LineBasicMaterial({ vertexColors: true }); // colours fade toward the end of the plotted interval
     const rayOrigins = lambdaMode ? [-4, -2, 0, 2, 4] : [-8, -4, 0, 4, 8];
-
     rayOrigins.forEach((chi0) => {
       [-1, 1].forEach((dir) => {
-        const pts = [];
-        const winFrac = []; // 0..1 progress toward the end of the plotted physical-time window (t = T_MAX_PHYS)
+        const steps = lambdaMode ? 80 : 90;
+        const ramp = new Float32Array(steps + 1); // 0..1 progress toward the end of the plotted window (t = T_MAX_PHYS)
 
-        if (!lambdaMode) {
-          // For Λ = 0: light ray satisfies chi(eta) = chi0 + dir * eta for eta in [0, infinity)
-          // At morph = 0, limit eta to etaMaxPhys; at morph = 1, sweep eta to infinity via tan()
-          const etaMaxPhys = 3.0 * Math.pow(T0, 2/3) * Math.pow(T_MAX_PHYS, 1/3);
-          const steps = 90;
-          for (let j = 0; j <= steps; j++) {
+        const fill = (j, o) => {
+          let w;
+          if (!lambdaMode) {
+            // chi(eta) = chi0 + dir * eta, eta in [0, infinity) in the conformal drawing
             const frac = j / steps;
-            const etaPhys = frac * etaMaxPhys;
-            const t = Math.pow(etaPhys / (3.0 * Math.pow(T0, 2/3)), 3.0);
-            const a = Math.pow(t / T0, 2/3);
+            const etaPhys = frac * ETA_MAX_PHYS_EDS;
+            const t = Math.pow(etaPhys / EDS_C, 3.0);
+            const a = Math.pow(t / T0, 2 / 3);
             const chiPhys = chi0 + dir * etaPhys / GLY_PER_CHI; // unclamped: light may leave the sampled grid
-            const physX = chiPhys * a * SPACE_SCALE;
-            const physY = (t / T_MAX_PHYS) * CONF_H;
-
-            // Conformal coordinates: sweep eta from 0 to infinity -> straight 45° segment inside triangle!
+            o.px = chiPhys * a * SPACE_SCALE;
+            o.py = (t / T_MAX_PHYS) * CONF_H;
             const etaConf = Math.tan(Math.min(frac, 0.9999) * Math.PI * EDS_SWEEP) / K_MATTER;
-            const chiConf = chi0 + dir * etaConf;
-            const pConf = getMatterPenroseXY(chiConf, etaConf);
-
-            pts.push(new THREE.Vector3(
-              THREE.MathUtils.lerp(physX, pConf.confX, morphFactor),
-              THREE.MathUtils.lerp(physY, pConf.confY, morphFactor),
-              0.02
-            ));
-            winFrac.push(frac);
-          }
-        } else {
-          // Λ > 0 light ray chi(eta) = chi0 ± eta, sampled uniformly in conformal time from the floor up to ℐ⁺ (c = 1).
-          // The physical view stops at t = 40 Gyr; the last ≈4% of conformal time is held at that edge there.
-          const steps = 80;
-          for (let j = 0; j <= steps; j++) {
+            const p = getMatterPenroseXY(chi0 + dir * etaConf, etaConf);
+            o.cx = p.confX; o.cy = p.confY;
+            w = frac;
+          } else {
+            // chi(eta) = chi0 ± eta, uniform in conformal time from the floor up to ℐ⁺ (c = 1)
             const c = j / steps;
-            const pt = getPoint(chi0 + dir * c * ETA_INF_DS, c, lambdaMode, morphFactor);
-            pt.z = 0.02;
-            pts.push(pt);
-            winFrac.push(Math.min(c / S_WINDOW, 1));
+            pointPC(chi0 + dir * c * ETA_INF_DS, c, true, o);
+            w = Math.min(c / S_WINDOW, 1);
           }
-        }
+          ramp[j] = clamp((w - 0.8) / 0.2, 0, 1);
+        };
+        const ml = addML(steps + 1, fill, rayMat, 0.02);
 
-        if (pts.length > 1) {
-          const rayGeo = new THREE.BufferGeometry().setFromPoints(pts);
-          // Fade rays toward the end of the plotted window so it reads as "continues", not "clipped".
-          // The fade disappears as the diagram morphs to the conformal view, where rays run on to ℐ⁺.
-          const rayColors = [];
-          winFrac.forEach((w) => {
-            const ramp = Math.min(Math.max((w - 0.8) / 0.2, 0), 1);
-            const k = 1 - (1 - morphFactor) * 0.9 * ramp;
-            rayColors.push(0xf2 / 255 * k, 0xcc / 255 * k, 0x60 / 255 * k);
-          });
-          rayGeo.setAttribute('color', new THREE.Float32BufferAttribute(rayColors, 3));
-          panel.add(new THREE.Line(rayGeo, rayMat));
-          activePhotonTracks.push({
-            pts,
-            offsetY,
-            steps: lambdaMode ? 80 : 90, // samples a full-length track would have
-            phase: (Math.abs(chi0) * 0.13 + (dir > 0 ? 0.25 : 0.65)) % 1.0
-          });
-        }
+        // Fade toward the end of the plotted window so it reads as "continues", not "clipped".
+        // The fade disappears as the diagram morphs to the conformal view, where rays run on to ℐ⁺.
+        const colAttr = new THREE.BufferAttribute(new Float32Array((steps + 1) * 3), 3);
+        colAttr.setUsage(THREE.DynamicDrawUsage);
+        ml.geo.setAttribute('color', colAttr);
+        extraUpdaters.push((m) => {
+          const c = colAttr.array;
+          for (let j = 0; j <= steps; j++) {
+            const k = 1 - (1 - m) * 0.9 * ramp[j];
+            c[3 * j] = 0xf2 / 255 * k; c[3 * j + 1] = 0xcc / 255 * k; c[3 * j + 2] = 0x60 / 255 * k;
+          }
+          colAttr.needsUpdate = true;
+        });
+
+        const mesh = new THREE.Mesh(sharedDotGeo, sharedDotMat);
+        group.add(mesh);
+        panel.tracks.push({
+          arr: ml.arr, count: ml.count, steps, mesh,
+          phase: (Math.abs(chi0) * 0.13 + (dir > 0 ? 0.25 : 0.65)) % 1.0
+        });
       });
     });
 
     // E2. END OF THE PLOTTED PHYSICAL-TIME INTERVAL (t = T_MAX_PHYS). Visible in the physical view only.
-    if (morphFactor < 0.5) {
-      const edgeAlpha = 1 - morphFactor * 2;
-      const aEnd = lambdaMode ? Math.exp(H_DS * (T_MAX_PHYS - T0)) : Math.pow(T_MAX_PHYS / T0, 2 / 3);
-      const halfW = (lambdaMode ? CHI_MAX_DS : CHI_MAX) * aEnd * SPACE_SCALE + 0.3;
-      const edgeGeo = new THREE.BufferGeometry().setFromPoints([
-        new THREE.Vector3(-halfW, CONF_H, 0.01), new THREE.Vector3(halfW, CONF_H, 0.01)
-      ]);
-      const edgeLine = new THREE.Line(edgeGeo, new THREE.LineDashedMaterial({
-        color: 0x8b949e, dashSize: 0.12, gapSize: 0.1, transparent: true, opacity: 0.6 * edgeAlpha
-      }));
-      edgeLine.computeLineDistances();
-      panel.add(edgeLine);
-      const edgeLabel = makeTextSprite('t = 40 Gyr: end of plotted interval (rays continue)', '#8b949e', 18);
-      edgeLabel.position.set(0, CONF_H + 0.3, 0.05);
-      edgeLabel.material.opacity = edgeAlpha;
-      panel.add(edgeLabel);
-    }
+    const aEnd = lambdaMode ? Math.exp(H_DS * (T_MAX_PHYS - T0)) : Math.pow(T_MAX_PHYS / T0, 2 / 3);
+    const edgeHalfW = chiMax * aEnd * SPACE_SCALE + 0.3;
+    const edgeMat = new THREE.LineDashedMaterial({
+      color: 0x8b949e, dashSize: 0.12, gapSize: 0.1, transparent: true, opacity: 0.6
+    });
+    const edgeLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(-edgeHalfW, CONF_H, 0.01), new THREE.Vector3(edgeHalfW, CONF_H, 0.01)]), edgeMat);
+    edgeLine.computeLineDistances();
+    group.add(edgeLine);
+    addLabel(panel, 0, CONF_H + 0.3, 't = 40 Gyr: end of plotted interval (rays continue)', 't = 40 Gyr · rays continue', '#8b949e', 'edge', false);
 
-    // F. HAWKING POINTS & PENROSE SYMBOLS
-    if (showSymbols && morphFactor > 0.45) {
-      const symAlpha = Math.min(1, (morphFactor - 0.45) / 0.45);
-
-      if (!lambdaMode) {
-        const sLeft = makeTextSprite('i⁰', '#79c0ff', 28);
-        sLeft.position.set(-CONF_H - 0.55, 0, 0.05);
-        sLeft.material.opacity = symAlpha;
-        panel.add(sLeft);
-
-        const sRight = makeTextSprite('i⁰', '#79c0ff', 28);
-        sRight.position.set(CONF_H + 0.55, 0, 0.05);
-        sRight.material.opacity = symAlpha;
-        panel.add(sRight);
-
-        const sTop = makeTextSprite('i⁺', '#79c0ff', 28);
-        sTop.position.set(0, CONF_H + 0.42, 0.05);
-        sTop.material.opacity = symAlpha;
-        panel.add(sTop);
-
-        const sNull = makeTextSprite('ℐ⁺ (Null 45°)', '#79c0ff', 24);
-        sNull.position.set(CONF_H * 0.68 + 0.95, CONF_H * 0.52, 0.05);
-        sNull.material.opacity = symAlpha;
-        panel.add(sNull);
-      } else {
-        const confHalfW = CONF_HW_DS;
-        const sSpace = makeTextSprite('ℐ⁺ (Spacelike)', '#79c0ff', 25);
-        sSpace.position.set(0, CONF_H + 0.35, 0.05);
-        sSpace.material.opacity = symAlpha;
-        panel.add(sSpace);
-
-        const sBL = makeTextSprite('window edge', '#79c0ff', 18);
-        sBL.position.set(-confHalfW + 0.2, 0.25, 0.05);
-        sBL.material.opacity = symAlpha;
-        panel.add(sBL);
-
-        const sBR = makeTextSprite('window edge', '#79c0ff', 18);
-        sBR.position.set(confHalfW - 0.2, 0.25, 0.05);
-        sBR.material.opacity = symAlpha;
-        panel.add(sBR);
-
-        // Fixed illustrative rings on the spacelike future boundary (not calculated predictions)
-        [-0.68, -0.23, 0.30, 0.76].forEach((fx) => {
-          const hx = fx * CONF_HW_DS;
-          const ringGeo = new THREE.RingGeometry(0.14, 0.22, 32);
-          const ringMat = new THREE.MeshBasicMaterial({
-            color: 0xd2a8ff, side: THREE.DoubleSide, transparent: true, opacity: symAlpha
-          });
-          const ring = new THREE.Mesh(ringGeo, ringMat);
-          ring.position.set(hx, CONF_H, 0.04);
-          panel.add(ring);
-        });
-      }
+    // F. PENROSE SYMBOLS & HAWKING-POINT MARKERS
+    const rings = [];
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0xd2a8ff, side: THREE.DoubleSide, transparent: true, opacity: 0 });
+    if (!lambdaMode) {
+      addLabel(panel, -CONF_H - 0.55, 0, 'i⁰', 'i⁰', '#79c0ff', 'sym', false);
+      addLabel(panel, CONF_H + 0.55, 0, 'i⁰', 'i⁰', '#79c0ff', 'sym', false);
+      addLabel(panel, 0, CONF_H + 0.42, 'i⁺', 'i⁺', '#79c0ff', 'sym', false);
+      addLabel(panel, CONF_H * 0.68 + 0.95, CONF_H * 0.52, 'ℐ⁺ (Null 45°)', 'ℐ⁺ (Null 45°)', '#79c0ff', 'sym', false);
+    } else {
+      addLabel(panel, 0, CONF_H + 0.35, 'ℐ⁺ (Spacelike)', 'ℐ⁺ (Spacelike)', '#79c0ff', 'sym', false);
+      addLabel(panel, -CONF_HW_DS + 0.2, 0.25, 'window edge', 'window edge', '#79c0ff', 'sym', true);
+      addLabel(panel, CONF_HW_DS - 0.2, 0.25, 'window edge', 'window edge', '#79c0ff', 'sym', true);
+      // Fixed illustrative rings on the spacelike future boundary (not calculated predictions)
+      const ringGeo = new THREE.RingGeometry(0.14, 0.22, 32);
+      [-0.68, -0.23, 0.30, 0.76].forEach((fx) => {
+        const ring = new THREE.Mesh(ringGeo, ringMat);
+        ring.position.set(fx * CONF_HW_DS, CONF_H, 0.04);
+        group.add(ring); rings.push(ring);
+      });
     }
 
     // G. Schematic boundary marker only; it is not a physical CCC matching test.
-    if (morphFactor > 0.72) {
-      const alpha = (morphFactor - 0.72) / 0.28;
-      const nextGroup = new THREE.Group();
-      nextGroup.position.set(0, CONF_H + 0.72, 0);
+    const nextGroup = new THREE.Group();
+    nextGroup.position.set(0, CONF_H + 0.72, 0);
+    const nextMat = new THREE.LineBasicMaterial({ color: 0x8b949e, transparent: true, opacity: 0 });
+    const span = lambdaMode ? CONF_HW_DS : CONF_H;
+    nextGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(-span, 0, 0), new THREE.Vector3(span, 0, 0)]), nextMat));
+    [-2.2, 0, 2.2].forEach((x0) => {
+      nextGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(x0 - 0.55, 0.55, 0), new THREE.Vector3(x0, 0, 0), new THREE.Vector3(x0 + 0.55, 0.55, 0)]), nextMat));
+    });
+    group.add(nextGroup);
+    addLabel(panel, 0, CONF_H + 0.72 + 0.72,
+      lambdaMode ? 'Spacelike boundary: geometric prerequisite only' : 'Null boundary: different causal character',
+      lambdaMode ? 'Spacelike boundary · comparison only' : 'Null boundary · different character',
+      '#c9d1d9', 'next', false);
 
-      const nextColor = 0x8b949e;
-      const span = lambdaMode ? CONF_HW_DS : CONF_H;
-      const nextFloorPts = [new THREE.Vector3(-span, 0, 0), new THREE.Vector3(span, 0, 0)];
-      nextGroup.add(new THREE.Line(
-        new THREE.BufferGeometry().setFromPoints(nextFloorPts),
-        new THREE.LineBasicMaterial({ color: nextColor, transparent: true, opacity: alpha })
-      ));
-
-      [-2.2, 0, 2.2].forEach((x0) => {
-        const p1 = new THREE.Vector3(x0, 0, 0);
-        const p2 = new THREE.Vector3(x0 - 0.55, 0.55, 0);
-        const p3 = new THREE.Vector3(x0 + 0.55, 0.55, 0);
-        nextGroup.add(new THREE.Line(
-          new THREE.BufferGeometry().setFromPoints([p2, p1, p3]),
-          new THREE.LineBasicMaterial({
-            color: 0x8b949e,
-            transparent: true,
-            opacity: alpha
-          })
-        ));
-      });
-
-      const comparisonLabel = makeTextSprite(
-        lambdaMode ? 'Spacelike boundary: geometric prerequisite only' : 'Null boundary: different causal character',
-        '#c9d1d9', 18
-      );
-      comparisonLabel.position.set(0, 0.72, 0.04);
-      comparisonLabel.material.opacity = alpha;
-      nextGroup.add(comparisonLabel);
-      panel.add(nextGroup);
-    }
-
+    panel.applyVisibility = (m) => {
+      const infOn = m > 0.25;
+      roofMat.opacity = infOn ? Math.min(1, (m - 0.25) / 0.55) : 0;
+      roofObjs.forEach((l) => { l.visible = infOn; });
+      const edgeAlpha = m < 0.5 ? 1 - m * 2 : 0;
+      edgeLine.visible = m < 0.5;
+      edgeMat.opacity = 0.6 * edgeAlpha;
+      const symOn = showSymbols && m > 0.45;
+      const symAlpha = symOn ? Math.min(1, (m - 0.45) / 0.45) : 0;
+      ringMat.opacity = symAlpha;
+      rings.forEach((r) => { r.visible = symOn; });
+      const nextOn = m > 0.72;
+      const nextAlpha = nextOn ? (m - 0.72) / 0.28 : 0;
+      nextGroup.visible = nextOn;
+      nextMat.opacity = nextAlpha;
+      panel.labels.forEach((l) => { l.alpha = l.kind === 'edge' ? edgeAlpha : l.kind === 'sym' ? symAlpha : nextAlpha; });
+      protractor.visible = showProtractor;
+      panel.tracks.forEach((t) => { t.mesh.visible = showPhotons; });
+    };
+    panel.update = (m) => {
+      morphLines.forEach((ml) => ml.update(m));
+      extraUpdaters.forEach((f) => f(m));
+      panel.applyVisibility(m);
+    };
     return panel;
   }
 
-  let photonMeshes = [];
-  const sharedDotGeo = new THREE.SphereGeometry(0.085, 12, 12);
-  const sharedDotMat = new THREE.MeshBasicMaterial({ color: 0xffe57f });
+  const edsPanel = buildPanel(false);
+  const dsPanel = buildPanel(true);
+  const panels = [edsPanel, dsPanel];
+  panels.forEach((p) => worldGroup.add(p.group));
+  refreshLabelText();
 
-  function rebuildScene() {
-    while (worldGroup.children.length > 0) {
-      const child = worldGroup.children[0];
-      worldGroup.remove(child);
-      child.traverse((o) => {
-        if (o.geometry && o.geometry !== sharedDotGeo) o.geometry.dispose();
-        if (o.material) {
-          if (o.material.map) o.material.map.dispose();
-          if (o.material !== sharedDotMat) o.material.dispose();
-        }
-      });
-    }
-    activePhotonTracks = [];
-    photonMeshes = [];
+  // ---------- Layout ----------
+  const effectiveMode = () => (mqNarrow.matches ? tabMode : viewMode);
 
-    const tagTop = document.getElementById('tag-top');
-    const tagBottom = document.getElementById('tag-bottom');
-
-    if (viewMode === 'split') {
-      const topY = 1.4;
-      const bottomY = -6.6;
-      if (showProtractor) {
-        worldGroup.add(buildProtractorGrid(topY, 14, CONF_H + 0.6));
-        worldGroup.add(buildProtractorGrid(bottomY, 14, CONF_H + 0.6));
-      }
-      worldGroup.add(buildUniversePanel(false, topY));
-      worldGroup.add(buildUniversePanel(true, bottomY));
-
-      tagTop.style.display = 'block';
-      tagTop.textContent = 'Top: Einstein–de Sitter comparison (Λ = 0; null future boundary)';
-      tagBottom.style.display = 'block';
-      tagBottom.textContent = 'Bottom: Pure de Sitter comparison (Λ > 0; finite χ window; spacelike future boundary)';
-    } else if (viewMode === 'no-lambda') {
-      if (showProtractor) worldGroup.add(buildProtractorGrid(-2.1, 16, CONF_H + 0.8));
-      worldGroup.add(buildUniversePanel(false, -2.1));
-      tagTop.style.display = 'block';
-      tagTop.textContent = 'Einstein–de Sitter comparison (Λ = 0; null future boundary)';
-      tagBottom.style.display = 'none';
-    } else {
-      if (showProtractor) worldGroup.add(buildProtractorGrid(-2.1, 16, CONF_H + 0.8));
-      worldGroup.add(buildUniversePanel(true, -2.1));
-      tagTop.style.display = 'block';
-      tagTop.textContent = 'Pure de Sitter comparison (Λ > 0; finite χ window; spacelike future boundary)';
-      tagBottom.style.display = 'none';
-    }
-
-    if (showPhotons) {
-      const dotGeo = sharedDotGeo;
-      const dotMat = sharedDotMat;
-      activePhotonTracks.forEach((track) => {
-        const mesh = new THREE.Mesh(dotGeo, dotMat);
-        worldGroup.add(mesh);
-        photonMeshes.push({ mesh, track });
-      });
-    }
+  function contentBounds() {
+    const mode = effectiveMode();
+    if (mode === 'split') return { halfW: 8.9, yMin: -7.0, yMax: 7.0 };
+    if (mode === 'no-lambda') return { halfW: 5.3, yMin: -2.4, yMax: 3.5 };
+    return { halfW: 8.9, yMin: -2.4, yMax: 3.5 };
   }
 
-  function updatePhotonPositions(dt) {
-    if (!showPhotons || photonMeshes.length === 0) return;
-    photonClock += dt * 0.35;
-
-    photonMeshes.forEach(({ mesh, track }) => {
-      const tNorm = (photonClock + track.phase) % 1.0;
-      const pts = track.pts;
-      const exactIdx = tNorm * track.steps;
-      // A ray that ends early (hits the grid edge) stops; its pulse waits until the cycle restarts,
-      // so every pulse advances through cosmic time at the same rate.
-      if (exactIdx > pts.length - 1) { mesh.visible = false; return; }
-      mesh.visible = true;
-      const i0 = Math.floor(exactIdx);
-      const i1 = Math.min(i0 + 1, pts.length - 1);
-      const frac = exactIdx - i0;
-
-      const p = new THREE.Vector3().lerpVectors(pts[i0], pts[i1], frac);
-      mesh.position.set(p.x, p.y + track.offsetY, 0.05);
-    });
-  }
-
-  // --- UI CONTROLS ---
   const btnSplit = document.getElementById('btn-split');
   const btnNoLambda = document.getElementById('btn-no-lambda');
   const btnLambda = document.getElementById('btn-lambda');
@@ -740,46 +751,290 @@
   const morphVal = document.getElementById('morph-val');
   const btnAnimate = document.getElementById('btn-animate');
   const btnReset = document.getElementById('btn-reset');
+  const btnSheet = document.getElementById('btn-sheet');
   const chkPhotons = document.getElementById('chk-photons');
   const chkProtractor = document.getElementById('chk-protractor');
   const chkSymbols = document.getElementById('chk-symbols');
+  const uiEl = document.getElementById('ui');
+  const tourEl = document.getElementById('tour');
+  const formulasEl = document.getElementById('formulas');
+  const tagTop = document.getElementById('tag-top');
+  const tagBottom = document.getElementById('tag-bottom');
 
-  function setActiveLayoutBtn(activeBtn) {
-    [btnSplit, btnNoLambda, btnLambda].forEach((b) => b.classList.remove('active'));
-    activeBtn.classList.add('active');
-    camera.position.z = viewMode === 'split' ? DEFAULT_CAM_Z : 13.5;
-    rebuildScene();
+  // One-time hint (per session) for the wide Λ > 0 panel on a portrait phone.
+  const rotateHint = document.getElementById('rotate-hint');
+  let rotateDismissed = false, rotateTimer = null;
+  try { rotateDismissed = sessionStorage.getItem('cccRotateHint') === '1'; } catch (_) {}
+  function dismissRotateHint() {
+    rotateDismissed = true;
+    clearTimeout(rotateTimer);
+    rotateHint.classList.remove('show');
+    try { sessionStorage.setItem('cccRotateHint', '1'); } catch (_) {}
+  }
+  function updateRotateHint() {
+    const want = mqNarrow.matches && effectiveMode() === 'lambda' && !tourOpen && !rotateDismissed;
+    const wasShown = rotateHint.classList.contains('show');
+    rotateHint.classList.toggle('show', want);
+    if (want && !wasShown) { clearTimeout(rotateTimer); rotateTimer = setTimeout(dismissRotateHint, 9000); }
+    if (!want) clearTimeout(rotateTimer);
+  }
+  document.getElementById('rotate-hint-close').onclick = dismissRotateHint;
+
+  let needsRender = true, pendingLayout = true, lastInteract = 0;
+  const requestRender = () => { needsRender = true; };
+  const scheduleLayout = () => { pendingLayout = true; needsRender = true; };
+
+  function syncPanels() {
+    panels.forEach((p) => {
+      if (p.group.visible && p.applied !== morphFactor) { p.update(morphFactor); p.applied = morphFactor; }
+    });
+    requestRender();
+  }
+  function refreshVisibility() {
+    panels.forEach((p) => p.applyVisibility(morphFactor));
+    requestRender();
   }
 
-  btnSplit.onclick = () => { viewMode = 'split'; setActiveLayoutBtn(btnSplit); };
-  btnNoLambda.onclick = () => { viewMode = 'no-lambda'; setActiveLayoutBtn(btnNoLambda); };
-  btnLambda.onclick = () => { viewMode = 'lambda'; setActiveLayoutBtn(btnLambda); };
+  function updateTags() {
+    const mode = effectiveMode();
+    if (mqCompact.matches) {
+      tagBottom.style.display = 'none';
+      tagTop.textContent =
+        mode === 'split' ? 'Top: Einstein–de Sitter (Λ = 0) · Bottom: pure de Sitter (Λ > 0)' :
+        mode === 'no-lambda' ? 'Einstein–de Sitter (Λ = 0): null future boundary' :
+        'Pure de Sitter (Λ > 0): spacelike boundary, finite χ window';
+    } else if (mode === 'split') {
+      tagTop.style.display = 'block';
+      tagTop.textContent = 'Top: Einstein–de Sitter comparison (Λ = 0; null future boundary)';
+      tagBottom.style.display = 'block';
+      tagBottom.textContent = 'Bottom: Pure de Sitter comparison (Λ > 0; finite χ window; spacelike future boundary)';
+    } else {
+      tagTop.style.display = 'block';
+      tagTop.textContent = mode === 'no-lambda'
+        ? 'Einstein–de Sitter comparison (Λ = 0; null future boundary)'
+        : 'Pure de Sitter comparison (Λ > 0; finite χ window; spacelike future boundary)';
+      tagBottom.style.display = 'none';
+    }
+  }
+
+  function applyLayout(resetCamera) {
+    const mode = effectiveMode();
+    edsPanel.group.visible = mode !== 'lambda';
+    dsPanel.group.visible = mode !== 'no-lambda';
+    if (mode === 'split') { edsPanel.group.position.y = 1.4; dsPanel.group.position.y = -6.6; }
+    else { edsPanel.group.position.y = -2.1; dsPanel.group.position.y = -2.1; }
+    syncPanels();
+
+    btnSplit.hidden = mqNarrow.matches; // portrait phones use tabs instead of the stacked view
+    btnSplit.classList.toggle('active', mode === 'split');
+    btnNoLambda.classList.toggle('active', mode === 'no-lambda');
+    btnLambda.classList.toggle('active', mode === 'lambda');
+    updateTags();
+    updateRotateHint();
+    if (resetCamera) { userZoom = 1; panX = 0; panY = 0; }
+    scheduleLayout();
+  }
+
+  function setLayout(mode) {
+    if (mqNarrow.matches) tabMode = mode === 'split' ? 'lambda' : mode;
+    else viewMode = mode;
+    applyLayout(true);
+  }
+
+  // Space the overlays use at the edges of the screen; the 3D canvas sits in what is left.
+  function getInsets() {
+    const ins = { top: 0, left: 0, bottom: 0 };
+    if (!mqCompact.matches) return ins;
+    ins.top = Math.ceil(tagTop.getBoundingClientRect().height) + 10;
+    if (mqNarrow.matches) ins.bottom = Math.ceil((tourOpen ? tourEl : uiEl).getBoundingClientRect().height);
+    else if (tourOpen) ins.left = Math.ceil(tourEl.getBoundingClientRect().width);
+    else if (uiCollapsed) ins.bottom = Math.ceil(uiEl.getBoundingClientRect().height);
+    else ins.left = Math.ceil(uiEl.getBoundingClientRect().width);
+    return ins;
+  }
+
+  function layoutCanvas() {
+    const ins = getInsets();
+    const cw = Math.max(200, Math.floor(window.innerWidth - ins.left));
+    const ch = Math.max(160, Math.floor(window.innerHeight - ins.top - ins.bottom));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(cw, ch);
+    canvasW = cw; canvasH = ch;
+    rotateHint.style.bottom = (ins.bottom + 12) + 'px';
+    canvas.style.left = ins.left + 'px';
+    canvas.style.top = ins.top + 'px';
+    labelsEl.style.left = ins.left + 'px';
+    labelsEl.style.top = ins.top + 'px';
+    labelsEl.style.width = cw + 'px';
+    labelsEl.style.height = ch + 'px';
+    const tagLeft = mqCompact.matches ? (ins.left + cw / 2) + 'px' : '';
+    tagTop.style.left = tagLeft;
+    tagBottom.style.left = tagLeft;
+    camera.aspect = cw / ch;
+    camera.updateProjectionMatrix();
+    fitCamera();
+    requestRender();
+  }
+
+  // Choose the camera distance so the widest visible panel always fits the canvas.
+  function fitCamera() {
+    const b = contentBounds();
+    const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    const tanH = tanV * camera.aspect;
+    const margin = mqCompact.matches ? 1.04 : 1.2;
+    fitZ = Math.max(b.halfW / tanH, ((b.yMax - b.yMin) / 2) / tanV, 6) * margin;
+    worldGroup.position.y = -(b.yMax + b.yMin) / 2;
+    applyCamera();
+  }
+  function applyCamera() {
+    panX = clamp(panX, -14, 14); panY = clamp(panY, -14, 14);
+    camera.position.set(panX, panY, fitZ / userZoom);
+  }
+  function resetView() {
+    spin.rotation.set(0, 0, 0);
+    userZoom = 1; panX = 0; panY = 0;
+    applyCamera(); requestRender();
+  }
+  function panByPixels(dx, dy) {
+    const wpp = (2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) / canvasH;
+    panX -= dx * wpp; panY += dy * wpp;
+    applyCamera();
+  }
+
+  // ---------- Pointer gestures: 1 finger / left-drag rotates, 2 fingers pinch-zoom and pan, double-tap resets ----------
+  const ptrs = new Map();
+  let pinch = null, downInfo = null, gestureLock = false, lastTap = { t: 0, x: 0, y: 0 };
+  const markInteract = () => { lastInteract = performance.now(); needsRender = true; };
+
+  function pinchState() {
+    const [a, b] = [...ptrs.values()];
+    return { d: Math.hypot(a.x - b.x, a.y - b.y), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 };
+  }
+  canvas.addEventListener('pointerdown', (e) => {
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    markInteract();
+    if (ptrs.size === 1) {
+      downInfo = { t: performance.now(), x: e.clientX, y: e.clientY, moved: false, pan: e.button === 2 || e.shiftKey };
+    } else if (ptrs.size === 2) {
+      downInfo = null; gestureLock = true;
+      pinch = pinchState(); pinch.zoom = userZoom;
+    }
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    const p = ptrs.get(e.pointerId);
+    if (!p) return;
+    const dx = e.clientX - p.x, dy = e.clientY - p.y;
+    p.x = e.clientX; p.y = e.clientY;
+    markInteract();
+    if (ptrs.size === 1) {
+      if (gestureLock) return; // a finger left a pinch; ignore the rest until all fingers are up
+      if (downInfo && Math.hypot(e.clientX - downInfo.x, e.clientY - downInfo.y) > 8) downInfo.moved = true;
+      if (downInfo && downInfo.pan) panByPixels(dx, dy);
+      else { spin.rotation.y += dx * 0.007; spin.rotation.x += dy * 0.007; }
+    } else if (ptrs.size === 2 && pinch) {
+      const s = pinchState();
+      if (pinch.d > 8) userZoom = clamp(pinch.zoom * s.d / pinch.d, ZMIN, ZMAX);
+      applyCamera();
+      panByPixels(s.cx - pinch.cx, s.cy - pinch.cy);
+      pinch.cx = s.cx; pinch.cy = s.cy;
+    }
+  });
+  function endPointer(e) {
+    if (!ptrs.has(e.pointerId)) return;
+    ptrs.delete(e.pointerId);
+    if (ptrs.size === 1) pinch = null;
+    if (ptrs.size === 0) {
+      pinch = null; gestureLock = false;
+      const now = performance.now();
+      if (e.type === 'pointerup' && downInfo && !downInfo.moved && now - downInfo.t < 350) {
+        if (now - lastTap.t < 350 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30) {
+          resetView(); lastTap.t = 0;
+        } else lastTap = { t: now, x: e.clientX, y: e.clientY };
+      }
+      downInfo = null;
+    }
+  }
+  canvas.addEventListener('pointerup', endPointer);
+  canvas.addEventListener('pointercancel', endPointer);
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+  canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    userZoom = clamp(userZoom * Math.exp(-e.deltaY * 0.0012), ZMIN, ZMAX);
+    applyCamera(); markInteract();
+  }, { passive: false });
+
+  // ---------- Photon pulses ----------
+  function updatePhotons(dt) {
+    if (!showPhotons) return;
+    photonClock += dt * 0.35;
+    panels.forEach((p) => {
+      if (!p.group.visible) return;
+      p.tracks.forEach((track) => {
+        const tNorm = (photonClock + track.phase) % 1.0;
+        const exactIdx = tNorm * track.steps;
+        // A ray that ends early stops; its pulse waits until the cycle restarts,
+        // so every pulse advances through cosmic time at the same rate.
+        if (exactIdx > track.count - 1) { track.mesh.visible = false; return; }
+        track.mesh.visible = true;
+        const i0 = Math.floor(exactIdx);
+        const i1 = Math.min(i0 + 1, track.count - 1);
+        const f = exactIdx - i0;
+        const a = track.arr;
+        track.mesh.position.set(
+          a[3 * i0] + (a[3 * i1] - a[3 * i0]) * f,
+          a[3 * i0 + 1] + (a[3 * i1 + 1] - a[3 * i0 + 1]) * f,
+          0.05);
+      });
+    });
+  }
+
+  // ---------- UI controls ----------
+  function updateLabel() {
+    const pct = Math.round(morphFactor * 100);
+    if (pct === 0) morphVal.textContent = '0% (Physical)';
+    else if (pct === 100) morphVal.textContent = '100% (conformal diagram)';
+    else morphVal.textContent = `${pct}% Morphing...`;
+  }
+  function setMorph(m) {
+    morphFactor = clamp(m, 0, 1);
+    slider.value = morphFactor;
+    updateLabel();
+    syncPanels();
+  }
+  function stopAutoAnimate() {
+    autoAnimate = false;
+    btnAnimate.textContent = '▶ Auto-Animate';
+  }
+
+  btnSplit.onclick = () => setLayout('split');
+  btnNoLambda.onclick = () => setLayout('no-lambda');
+  btnLambda.onclick = () => setLayout('lambda');
 
   slider.oninput = (e) => {
     tourTarget = null;
-    autoAnimate = false;
-    btnAnimate.textContent = '▶ Auto-Animate';
-    morphFactor = parseFloat(e.target.value);
-    updateLabel();
-    rebuildScene();
+    stopAutoAnimate();
+    setMorph(parseFloat(e.target.value));
   };
-
   btnAnimate.onclick = () => {
     tourTarget = null;
     autoAnimate = !autoAnimate;
     btnAnimate.textContent = autoAnimate ? '⏸ Pause' : '▶ Auto-Animate';
+    requestRender();
   };
-
-  btnReset.onclick = () => {
-    worldGroup.rotation.set(0, 0, 0);
-    camera.position.set(0, 0, viewMode === 'split' ? DEFAULT_CAM_Z : 13.5);
+  btnReset.onclick = resetView;
+  btnSheet.onclick = () => {
+    uiCollapsed = !uiCollapsed;
+    uiEl.classList.toggle('collapsed', uiCollapsed);
+    btnSheet.setAttribute('aria-expanded', String(!uiCollapsed));
+    btnSheet.textContent = uiCollapsed ? 'More ▴' : 'Less ▾';
+    if (!uiCollapsed) uiEl.scrollTop = 0;
+    scheduleLayout();
   };
+  chkPhotons.onchange = (e) => { showPhotons = e.target.checked; refreshVisibility(); };
+  chkProtractor.onchange = (e) => { showProtractor = e.target.checked; refreshVisibility(); };
+  chkSymbols.onchange = (e) => { showSymbols = e.target.checked; refreshVisibility(); };
 
-  chkPhotons.onchange = (e) => { showPhotons = e.target.checked; rebuildScene(); };
-  chkProtractor.onchange = (e) => { showProtractor = e.target.checked; rebuildScene(); };
-  chkSymbols.onchange = (e) => { showSymbols = e.target.checked; rebuildScene(); };
-
-  const formulasEl = document.getElementById('formulas');
   let mathRendered = false;
   const openFormulas = () => {
     formulasEl.classList.add('open');
@@ -794,7 +1049,7 @@
   const closeFormulas = () => formulasEl.classList.remove('open');
   document.getElementById('btn-formulas').onclick = openFormulas;
   document.getElementById('btn-formulas-close').onclick = closeFormulas;
-  formulasEl.addEventListener('mousedown', (e) => { if (e.target === formulasEl) closeFormulas(); });
+  formulasEl.addEventListener('pointerdown', (e) => { if (e.target === formulasEl) closeFormulas(); });
   window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeFormulas(); });
 
   // --- GUIDED TOUR ---
@@ -819,32 +1074,46 @@
       body: 'The purple rings are illustrative markers for a proposed CCC idea: radiation associated with black holes from a previous aeon might leave localized signatures in the next aeon’s cosmic microwave background. Their positions and sizes here are arbitrary, not calculated from black-hole properties or a CMB model. Such signatures are disputed and are not established evidence for CCC.' }
   ];
   let tourIdx = 0;
-  let tourTarget = null;
-  const tourEl = document.getElementById('tour');
   const tourDots = document.getElementById('tour-dots');
   tourSteps.forEach(() => tourDots.appendChild(document.createElement('span')));
 
   function applyTourStep(i) {
     tourIdx = Math.max(0, Math.min(tourSteps.length - 1, i));
     const st = tourSteps[tourIdx];
-    autoAnimate = false;
-    btnAnimate.textContent = '▶ Auto-Animate';
-    showPhotons = st.photons;     chkPhotons.checked = st.photons;
+    stopAutoAnimate();
+    showPhotons = st.photons;       chkPhotons.checked = st.photons;
     showProtractor = st.protractor; chkProtractor.checked = st.protractor;
-    showSymbols = st.symbols;     chkSymbols.checked = st.symbols;
-    ({ split: btnSplit, 'no-lambda': btnNoLambda, lambda: btnLambda })[st.layout].onclick(); // also rebuilds
+    showSymbols = st.symbols;       chkSymbols.checked = st.symbols;
+    refreshVisibility();
+    setLayout(st.layout);
     tourTarget = st.morph;
 
     document.getElementById('tour-count').textContent = `Step ${tourIdx + 1} of ${tourSteps.length}`;
     document.getElementById('tour-title').textContent = st.title;
-    document.getElementById('tour-body').textContent = st.body;
+    const body = document.getElementById('tour-body');
+    body.textContent = st.body;
+    body.scrollTop = 0;
     [...tourDots.children].forEach((d, k) => d.classList.toggle('on', k <= tourIdx));
     document.getElementById('tour-back').disabled = tourIdx === 0;
     document.getElementById('tour-back').style.opacity = tourIdx === 0 ? 0.4 : 1;
     document.getElementById('tour-next').textContent = tourIdx === tourSteps.length - 1 ? 'Finish' : 'Next ›';
+    scheduleLayout();
   }
-  const openTour = () => { tourEl.classList.add('open'); applyTourStep(0); };
-  const closeTour = () => { tourEl.classList.remove('open'); tourTarget = null; };
+  const openTour = () => {
+    tourOpen = true;
+    tourEl.classList.add('open');
+    document.body.classList.add('tour-on'); // on small screens the control sheet steps aside while the tour runs
+    applyTourStep(0);
+    updateRotateHint();
+  };
+  const closeTour = () => {
+    tourOpen = false;
+    tourEl.classList.remove('open');
+    document.body.classList.remove('tour-on');
+    tourTarget = null;
+    updateRotateHint();
+    scheduleLayout();
+  };
   const tourNext = () => { if (tourIdx >= tourSteps.length - 1) closeTour(); else applyTourStep(tourIdx + 1); };
   const tourBack = () => applyTourStep(tourIdx - 1);
   document.getElementById('btn-tour').onclick = openTour;
@@ -857,50 +1126,67 @@
     else if (e.key === 'ArrowLeft') tourBack();
     else if (e.key === 'Escape') closeTour();
   });
+  // Swipe left / right on the tour card to move between steps
+  let swipeStart = null;
+  tourEl.addEventListener('touchstart', (e) => {
+    const t = e.touches[0];
+    swipeStart = { x: t.clientX, y: t.clientY };
+  }, { passive: true });
+  tourEl.addEventListener('touchend', (e) => {
+    if (!swipeStart) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - swipeStart.x, dy = t.clientY - swipeStart.y;
+    swipeStart = null;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > 1.5 * Math.abs(dy)) {
+      if (dx < 0 && tourIdx < tourSteps.length - 1) tourNext();
+      else if (dx > 0) tourBack();
+    }
+  }, { passive: true });
 
-  function updateLabel() {
-    const pct = Math.round(morphFactor * 100);
-    if (pct === 0) morphVal.textContent = '0% (Physical)';
-    else if (pct === 100) morphVal.textContent = '100% (conformal diagram)';
-    else morphVal.textContent = `${pct}% Morphing...`;
+  // ---------- Resize / orientation handling ----------
+  window.addEventListener('resize', scheduleLayout);
+  window.addEventListener('orientationchange', scheduleLayout);
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', scheduleLayout);
+  if (window.ResizeObserver) {
+    const ro = new ResizeObserver(scheduleLayout);
+    ro.observe(uiEl); ro.observe(tourEl); ro.observe(tagTop);
   }
+  onMQ(mqNarrow, () => { applyLayout(true); });
+  onMQ(mqCompact, () => { refreshLabelText(); applyLayout(true); });
 
-  rebuildScene();
-
-  let lastTime = performance.now();
+  // ---------- Main loop: draws only when something changed or is animating ----------
+  let lastDraw = performance.now();
   function animate(now) {
     requestAnimationFrame(animate);
-    const dt = (now - lastTime) * 0.001;
-    lastTime = now;
+    if (pendingLayout) { pendingLayout = false; layoutCanvas(); }
+
+    const animating = autoAnimate || tourTarget !== null || showPhotons;
+    if (!animating && !needsRender) { lastDraw = now; return; }
+
+    // On phones, idle animation (photon pulses only) is capped near 30 fps to save battery.
+    if (!needsRender && mqCompact.matches && now - lastInteract > 800 && now - lastDraw < 32) return;
+    const dt = Math.min((now - lastDraw) * 0.001, 0.1);
+    lastDraw = now;
 
     if (tourTarget !== null) {
-      const d = tourTarget - morphFactor;
-      if (Math.abs(d) < 0.02) { morphFactor = tourTarget; tourTarget = null; }
-      else morphFactor += Math.sign(d) * 0.02;
-      slider.value = morphFactor;
-      updateLabel();
-      rebuildScene();
+      const d = tourTarget - morphFactor, step = 1.2 * dt;
+      if (Math.abs(d) <= step) { setMorph(tourTarget); tourTarget = null; }
+      else setMorph(morphFactor + Math.sign(d) * step);
     }
-
     if (autoAnimate) {
-      morphFactor += 0.006 * animDirection;
-      if (morphFactor >= 1) { morphFactor = 1; animDirection = -1; }
-      else if (morphFactor <= 0) { morphFactor = 0; animDirection = 1; }
-      slider.value = morphFactor;
-      updateLabel();
-      rebuildScene();
+      let m = morphFactor + 0.36 * dt * animDirection;
+      if (m >= 1) { m = 1; animDirection = -1; }
+      else if (m <= 0) { m = 0; animDirection = 1; }
+      setMorph(m);
     }
-
-    updatePhotonPositions(dt);
+    updatePhotons(dt);
     renderer.render(scene, camera);
+    updateLabels();
+    needsRender = false;
   }
 
-  window.addEventListener('resize', () => {
-    camera.aspect = window.innerWidth / window.innerHeight;
-    camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
-  });
-
+  updateLabel();
+  applyLayout(true);
   requestAnimationFrame(animate);
 </script>
 </body>

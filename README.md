@@ -1,4 +1,4 @@
-# CCC Spacetime Morph (v26)
+# CCC Spacetime Morph (v27)
 
 An interactive teaching visualization comparing two **idealized 1+1D cosmological models** and their conformal (Penrose-style) diagrams:
 
@@ -9,22 +9,34 @@ The visualization introduces geometric ideas relevant to Roger Penrose’s **Con
 
 ## Running
 
-Open `ccc-spacetime-morph-v26.html` in a modern browser. Internet access is needed to load three.js and KaTeX from their CDNs.
+Open `ccc-spacetime-morph-v27.html` in a modern browser on a desktop, tablet or phone. Internet access is needed to load three.js and KaTeX from their CDNs. The file is self-contained; the layout adapts to the screen (see **Using it on a phone** below).
 
 ## Controls
 
 | Control | What it does |
 |---|---|
-| **View Layout** | Show both comparison models or either model separately. |
+| **View Layout** | Show both comparison models or either model separately. On a portrait phone the "Top / Bottom" option is replaced by two tabs (Λ = 0 / Λ > 0). |
 | **Diagram Morph** | Linearly blends the physical-coordinate drawing and conformal-coordinate drawing. This is a schematic visual interpolation, not a conformal transformation. |
 | **Auto-Animate** | Sweeps the diagram-morph slider back and forth. |
 | **Reset View** | Resets rotation and camera zoom. |
-| **Guided Tour** | Six-step student walkthrough with Next/Back or arrow keys; Esc or Exit closes it. |
+| **Guided Tour** | Six-step student walkthrough with Next/Back, arrow keys, or a left/right swipe on the card; Esc or Exit closes it. |
 | **Formulas** | Shows the constants and equations used by the visualization. |
 | **Animated Traveling Photon Pulses** | Moves dots along the drawn light-ray tracks. |
 | **45° Reference Grid** | Shows a faint grid for checking null-ray slopes in conformal coordinates. |
 | **Penrose Labels & Hypothetical Hawking-Point Markers** | Shows selected boundary labels and schematic purple rings. |
-| **Mouse drag / scroll wheel** | Rotates / zooms the scene. |
+| **Mouse drag / scroll wheel** | Rotates / zooms the scene. Right-drag or Shift-drag pans. |
+| **Touch gestures** | One finger rotates; two fingers pinch-zoom and pan; double-tap resets the view. |
+
+## Using it on a phone
+
+- **Bottom sheet.** On screens up to 700 px wide (and on short landscape screens) the controls become a bottom sheet. Collapsed, it shows the layout tabs, the morph slider and Auto-Animate. **More** expands it to the toggles, legend, Reset View, Formulas and Guided Tour.
+- **Portrait: one panel at a time.** Both diagrams stacked would be too small, so portrait phones use Λ = 0 / Λ > 0 tabs. Landscape phones and desktops keep the stacked comparison.
+- **Landscape.** The collapsed controls sit in a strip at the bottom; the expanded sheet and the tour card become a left-hand panel, and the diagram uses the remaining space.
+- **Fit to screen.** The camera distance is chosen so the widest visible panel fits horizontally. The Λ > 0 panel is wide, so it is small in portrait; pinch to zoom, or rotate the phone for a larger view. The first time the Λ > 0 panel is shown in portrait, a dismissible hint suggests rotating the phone (shown once per session, auto-hides after about 9 s).
+- **Labels.** Text labels are HTML overlays with a fixed size, so they stay readable at any zoom. On small screens the long labels are shortened and the "window edge" labels are hidden; the full wording is in the legend.
+- **Guided Tour.** The tour card replaces the control sheet while it runs.
+- **Formulas.** On small screens the Formulas page is full-screen with a sticky close button, and wide tables and equations scroll sideways.
+- **Battery.** The scene is drawn only when something changes or is animating, the pixel ratio is capped at 2, and idle photon animation is limited to about 30 fps on small screens.
 
 ## Legend and interpretation
 
@@ -147,9 +159,21 @@ A conformal rescaling changes metric scale while preserving angles and causal st
 - In the Λ = 0 panel the physical drawing (sampled up to 40 Gyr) and the conformal drawing (swept toward infinite conformal time) use different parameterizations, so points drawn at the same slider position are not the same events. In the Λ > 0 panel they are the same events for \(t\le40\) Gyr.
 - The morph slider is a linear visual blend, not a coordinate transformation.
 - Hawking-point rings are schematic and arbitrary.
-- The scene is rebuilt on slider changes; performance may vary on slower devices.
+- Performance may still vary on slower devices. The geometry is built once and only vertex positions are updated when the morph changes, but the photon pulses keep the scene animating unless they are switched off.
+- In portrait on a phone the Λ > 0 diagram is small because it is a wide rectangle (about 2:1); the touch-gesture zoom is intended to compensate.
 
 ## Changelog
+
+**v27** — Mobile-friendly revision; the physics and diagram geometry are unchanged.
+- Added the viewport meta tag, dynamic-viewport heights and safe-area padding.
+- Touch support through Pointer Events: one-finger rotate, two-finger pinch-zoom and pan, double-tap reset (mouse right-drag/Shift-drag now pans).
+- Control panel becomes a collapsible bottom sheet on small screens, with larger tap targets and a larger slider thumb; unchanged floating panel on desktop.
+- Camera distance is fitted to the viewport and visible layout; portrait phones show one panel at a time (tabs), landscape and desktop keep the stacked view.
+- Scene is no longer rebuilt on every slider change or animation frame: lines are created once and blended in place, which removes the per-frame geometry and texture allocation.
+- Text labels are HTML overlays instead of canvas-texture sprites, so they stay legible; shorter wording on small screens, and the long dashed-line note is also in the legend.
+- Rendering only when needed, pixel ratio capped at 2, light throttling of idle animation on phones; morph animation speed no longer depends on frame rate.
+- One-time "rotate for a wider view" hint when the wide Λ > 0 panel is shown in portrait; all buttons are at least 44 px tall on small screens, and hover styles apply only on devices that can hover.
+- Guided Tour is a full-width card on phones (hides the control sheet, swipe to navigate); Formulas page is full-screen on phones with a sticky close button and scrollable tables.
 
 **v26** — Formulas page and code brought into exact agreement. The Λ = 0 conformal-time sweep is now described as a finite numerical cutoff approximating η → ∞ (it was written as a limit that is never actually reached). The time slices and light rays previously used two slightly different sweep constants (0.4992 and 0.4995); both now use a single constant, 0.4995. The page and README also state the natural-unit convention (c = 1, ℓ = 10 Gly), that K has units of inverse grid units, and that the display scale c_s is not the speed of light.
 
