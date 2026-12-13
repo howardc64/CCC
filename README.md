@@ -18,14 +18,14 @@ Open `ccc-spacetime-morph-v27.html` in a modern browser on a desktop, tablet or 
 | **View Layout** | Show both comparison models or either model separately. On a portrait phone the "Top / Bottom" option is replaced by two tabs (Λ = 0 / Λ > 0). |
 | **Diagram Morph** | Linearly blends the physical-coordinate drawing and conformal-coordinate drawing. This is a schematic visual interpolation, not a conformal transformation. |
 | **Auto-Animate** | Sweeps the diagram-morph slider back and forth. |
-| **Reset View** | Resets rotation and camera zoom. |
+| **Reset View** | Resets the zoom. |
 | **Guided Tour** | Six-step student walkthrough with Next/Back, arrow keys, or a left/right swipe on the card; Esc or Exit closes it. |
 | **Formulas** | Shows the constants and equations used by the visualization. |
 | **Animated Traveling Photon Pulses** | Moves dots along the drawn light-ray tracks. |
 | **45° Reference Grid** | Shows a faint grid for checking null-ray slopes in conformal coordinates. |
 | **Penrose Labels & Hypothetical Hawking-Point Markers** | Shows selected boundary labels and schematic purple rings. |
-| **Mouse drag / scroll wheel** | Rotates / zooms the scene. Right-drag or Shift-drag pans. |
-| **Touch gestures** | One finger rotates; two fingers pinch-zoom and pan; double-tap resets the view. |
+| **Scroll wheel** | Zooms the diagram about its centre. |
+| **Touch gestures** | Two fingers pinch-zoom; double-tap resets the zoom. |
 
 ## Using it on a phone
 
@@ -166,7 +166,7 @@ A conformal rescaling changes metric scale while preserving angles and causal st
 
 **v27** — Mobile-friendly revision; the physics and diagram geometry are unchanged.
 - Added the viewport meta tag, dynamic-viewport heights and safe-area padding.
-- Touch support through Pointer Events: one-finger rotate, two-finger pinch-zoom and pan, double-tap reset (mouse right-drag/Shift-drag now pans).
+- Touch support through Pointer Events: two-finger pinch-zoom and double-tap reset. The diagrams are 2D, so there is no rotation and no drag-to-pan; zoom is about the centre of the diagram.
 - Control panel becomes a collapsible bottom sheet on small screens, with larger tap targets and a larger slider thumb; unchanged floating panel on desktop.
 - Camera distance is fitted to the viewport and visible layout; portrait phones show one panel at a time (tabs), landscape and desktop keep the stacked view.
 - Scene is no longer rebuilt on every slider change or animation frame: lines are created once and blended in place, which removes the per-frame geometry and texture allocation.

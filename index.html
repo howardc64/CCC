@@ -376,10 +376,8 @@
   document.body.insertBefore(renderer.domElement, document.body.firstChild);
   const canvas = renderer.domElement;
 
-  const spin = new THREE.Group();        // rotated by the user, pivots about the centre of the visible content
-  scene.add(spin);
   const worldGroup = new THREE.Group();  // shifted so the content centre sits at the pivot
-  spin.add(worldGroup);
+  scene.add(worldGroup);
 
   // ---------- STATE ----------
   let viewMode = 'split';        // user's layout choice when the screen is wide enough
@@ -395,7 +393,7 @@
   let tourTarget = null;
   let uiCollapsed = true;        // bottom-sheet state on small screens
 
-  let userZoom = 1, panX = 0, panY = 0, fitZ = 20;
+  let userZoom = 1, fitZ = 20;
   const ZMIN = 0.4, ZMAX = 6;
   let canvasW = 1, canvasH = 1;
 
@@ -831,7 +829,7 @@
     btnLambda.classList.toggle('active', mode === 'lambda');
     updateTags();
     updateRotateHint();
-    if (resetCamera) { userZoom = 1; panX = 0; panY = 0; }
+    if (resetCamera) userZoom = 1;
     scheduleLayout();
   }
 
@@ -887,21 +885,14 @@
     applyCamera();
   }
   function applyCamera() {
-    panX = clamp(panX, -14, 14); panY = clamp(panY, -14, 14);
-    camera.position.set(panX, panY, fitZ / userZoom);
+    camera.position.set(0, 0, fitZ / userZoom);
   }
   function resetView() {
-    spin.rotation.set(0, 0, 0);
-    userZoom = 1; panX = 0; panY = 0;
+    userZoom = 1;
     applyCamera(); requestRender();
   }
-  function panByPixels(dx, dy) {
-    const wpp = (2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) / canvasH;
-    panX -= dx * wpp; panY += dy * wpp;
-    applyCamera();
-  }
 
-  // ---------- Pointer gestures: 1 finger / left-drag rotates, 2 fingers pinch-zoom and pan, double-tap resets ----------
+  // ---------- Pointer gestures: 2-finger pinch and wheel zoom, double-tap resets (no rotation or panning) ----------
   const ptrs = new Map();
   let pinch = null, downInfo = null, gestureLock = false, lastTap = { t: 0, x: 0, y: 0 };
   const markInteract = () => { lastInteract = performance.now(); needsRender = true; };
@@ -915,7 +906,7 @@
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
     markInteract();
     if (ptrs.size === 1) {
-      downInfo = { t: performance.now(), x: e.clientX, y: e.clientY, moved: false, pan: e.button === 2 || e.shiftKey };
+      downInfo = { t: performance.now(), x: e.clientX, y: e.clientY, moved: false };
     } else if (ptrs.size === 2) {
       downInfo = null; gestureLock = true;
       pinch = pinchState(); pinch.zoom = userZoom;
@@ -924,20 +915,15 @@
   canvas.addEventListener('pointermove', (e) => {
     const p = ptrs.get(e.pointerId);
     if (!p) return;
-    const dx = e.clientX - p.x, dy = e.clientY - p.y;
     p.x = e.clientX; p.y = e.clientY;
     markInteract();
     if (ptrs.size === 1) {
       if (gestureLock) return; // a finger left a pinch; ignore the rest until all fingers are up
       if (downInfo && Math.hypot(e.clientX - downInfo.x, e.clientY - downInfo.y) > 8) downInfo.moved = true;
-      if (downInfo && downInfo.pan) panByPixels(dx, dy);
-      else { spin.rotation.y += dx * 0.007; spin.rotation.x += dy * 0.007; }
     } else if (ptrs.size === 2 && pinch) {
       const s = pinchState();
       if (pinch.d > 8) userZoom = clamp(pinch.zoom * s.d / pinch.d, ZMIN, ZMAX);
       applyCamera();
-      panByPixels(s.cx - pinch.cx, s.cy - pinch.cy);
-      pinch.cx = s.cx; pinch.cy = s.cy;
     }
   });
   function endPointer(e) {
